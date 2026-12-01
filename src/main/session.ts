@@ -44,6 +44,12 @@ export function lockDownLocalView(wc: WebContents): void {
   });
 }
 
+export function blockForeignRedirects(wc: WebContents): void {
+  wc.on('will-redirect', (e) => {
+    if (e.isMainFrame && !isNaverUrl(e.url)) e.preventDefault();
+  });
+}
+
 export function allowNaverPopups(wc: WebContents, parent: BaseWindow): void {
   wc.setWindowOpenHandler(({ url }) => {
     if (!isNaverUrl(url)) {
@@ -64,6 +70,7 @@ export function restrictToNaver(wc: WebContents, parent: BaseWindow): void {
     e.preventDefault();
     openExternal(e.url);
   });
+  blockForeignRedirects(wc);
   allowNaverPopups(wc, parent);
 }
 
