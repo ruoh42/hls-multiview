@@ -1,5 +1,5 @@
 import * as esbuild from 'esbuild';
-import { cp, rm } from 'node:fs/promises';
+import { cp, mkdir, rm } from 'node:fs/promises';
 
 const prod = process.argv.includes('--prod');
 const common = {
@@ -43,3 +43,8 @@ const notTs = (src) => !src.endsWith('.ts');
 await rm('dist', { recursive: true, force: true });
 await Promise.all(targets.map((t) => esbuild.build(t)));
 await cp('src/renderer', 'dist/renderer', { recursive: true, filter: notTs });
+
+const fonts = 'dist/renderer/common/fonts';
+await mkdir(fonts, { recursive: true });
+await cp('node_modules/pretendard/dist/web/variable/woff2/PretendardVariable.woff2', `${fonts}/PretendardVariable.woff2`);
+await cp('node_modules/pretendard/dist/LICENSE.txt', `${fonts}/Pretendard-LICENSE.txt`);

@@ -1,4 +1,5 @@
 import type { UiState } from '../../shared/ipc';
+import { GROUP_NAME_MAX, WINDOW_ACTIONS, includes } from '../../shared/types';
 import { toggleScope } from '../../core/groups';
 import { api } from '../common/api';
 
@@ -10,9 +11,18 @@ const layoutToggle = $<HTMLElement>('layout-toggle');
 const panelBtn = $<HTMLButtonElement>('panel-btn');
 const loginBtn = $<HTMLButtonElement>('login-btn');
 const settingsBtn = $<HTMLButtonElement>('settings-btn');
+const windowControls = $<HTMLElement>('window-controls');
+const maximizeBtn = windowControls.querySelector<HTMLButtonElement>('[data-win="maximize"]')!;
+
+const MAXIMIZE_ICON = '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" /></svg>';
+const RESTORE_ICON =
+  '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="2.5" width="7" height="7" /><path d="M2.5 2.5v-2h7v7h-2" /></svg>';
+
+document.documentElement.dataset.platform = api.platform;
 
 let current: UiState | null = null;
 let editingGroupId: string | null = null;
+let maximized: boolean | null = null;
 
 function tabButton(label: string, pressed: boolean, onClick: (e: MouseEvent) => void): HTMLButtonElement {
   const btn = document.createElement('button');
@@ -26,9 +36,7 @@ function tabButton(label: string, pressed: boolean, onClick: (e: MouseEvent) => 
 function renderTabs(state: UiState) {
   const { scope } = state;
   tabs.replaceChildren(
-    tabButton('전체', scope.kind === 'all', () =>
-      api.send({ type: 'select-scope', scope: { kind: 'all' } }),
-    ),
+    tabButton('전체', scope.kind === 'all', () => api.send({ type: 'select-scope', scope: { kind: 'all' } })),
     ...state.groups.map((g) => {
       const btn = tabButton(g.name, scope.kind === 'groups' && scope.groupIds.includes(g.id), (e) =>
         api.send({ type: 'select-scope', scope: e.metaKey || e.ctrlKey ? toggleScope(scope, g.id) : { kind: 'groups', groupIds: [g.id] } }),
@@ -57,8 +65,9 @@ function startEdit(groupId: string) {
   const input = document.createElement('input');
   input.className = 'group-name-input';
   input.value = btn.textContent ?? '';
-  input.maxLength = 30;
-  input.size = Math.max(4, input.value.length + 2);
+  input.maxLength = GROUP_NAME_MAX;
+  const fit = () => (input.size = Math.max(4, input.value.length + 2));
+  fit();
   input.setAttribute('aria-label', '그룹 이름');
   btn.replaceWith(input);
   input.focus();
@@ -73,7 +82,7 @@ function startEdit(groupId: string) {
     editingGroupId = null;
     if (current) renderTabs(current);
   };
-  input.addEventListener('input', () => (input.size = Math.max(4, input.value.length + 2)));
+  input.addEventListener('input', fit);
   input.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') finish(true);
     else if (e.key === 'Escape') finish(false);
@@ -91,6 +100,14 @@ function render(state: UiState) {
 
   panelBtn.setAttribute('aria-pressed', String(state.panelOpen));
   loginBtn.textContent = state.loggedIn ? '로그아웃' : '로그인';
+
+  if (state.maximized !== maximized) {
+    maximized = state.maximized;
+    const label = maximized ? '이전 크기로' : '최대화';
+    maximizeBtn.title = label;
+    maximizeBtn.setAttribute('aria-label', label);
+    maximizeBtn.innerHTML = maximized ? RESTORE_ICON : MAXIMIZE_ICON;
+  }
 }
 
 addForm.addEventListener('submit', (e) => {
@@ -106,11 +123,14 @@ layoutToggle.addEventListener('click', (e) => {
   if (layout === 'grid' || layout === 'focus') api.send({ type: 'set-layout', layout });
 });
 
-loginBtn.addEventListener('click', () =>
-  api.send({ type: current?.loggedIn ? 'logout' : 'login' }),
-);
+loginBtn.addEventListener('click', () => api.send({ type: current?.loggedIn ? 'logout' : 'login' }));
 panelBtn.addEventListener('click', () => api.send({ type: 'toggle-panel' }));
 settingsBtn.addEventListener('click', () => api.send({ type: 'open-settings' }));
+
+windowControls.addEventListener('click', (e) => {
+  const action = (e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.win;
+  if (includes(WINDOW_ACTIONS, action)) api.send({ type: 'window', action });
+});
 
 let noticeTimer = 0;
 const defaultPlaceholder = channelInput.placeholder;
@@ -124,9 +144,7 @@ api.onNotice((message) => {
   }, Math.max(2500, message.length * 120));
 });
 
-api.onEditGroup((groupId) => {
-  requestAnimationFrame(() => startEdit(groupId));
-});
+api.onEditGroup((groupId) => requestAnimationFrame(() => startEdit(groupId)));
 
 api.onState(render);
 void api.getState().then((s) => s && render(s));

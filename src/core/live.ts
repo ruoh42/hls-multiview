@@ -70,6 +70,7 @@ export class LiveInfoService {
         this.due.delete(id);
         this.info.delete(id);
         this.wantNewUrl.delete(id);
+        this.lastRequest.delete(id);
       }
     }
     for (const id of channelIds) if (!this.due.has(id)) this.due.set(id, 0);
@@ -101,21 +102,21 @@ export class LiveInfoService {
   private async load(channelId: string): Promise<void> {
     this.inFlight.add(channelId);
     this.lastRequest.set(channelId, Date.now());
-    let next: LiveInfo;
+    let next: LiveInfo | null = null;
     try {
       next = await fetchLive(this.fetchJson, channelId);
     } catch (err) {
-      const prev = this.info.get(channelId);
       console.warn('[live] 조회 실패', channelId, String(err));
-      next = prev ?? { state: 'error', name: null, title: null, url: null, fetchedAt: Date.now() };
-      this.due.set(channelId, Date.now() + ERROR_RETRY_MS);
+    } finally {
       this.inFlight.delete(channelId);
-      if (!prev) this.emit(channelId, next);
-      return;
     }
-    this.inFlight.delete(channelId);
     if (!this.due.has(channelId)) return;
 
+    if (!next) {
+      this.due.set(channelId, Date.now() + ERROR_RETRY_MS);
+      if (!this.info.has(channelId)) this.emit(channelId, { state: 'error', name: null, title: null, url: null, fetchedAt: Date.now() });
+      return;
+    }
     const wait = next.state === 'live' ? LIVE_REFRESH_MS : OFFLINE_REFRESH_MS;
     this.due.set(channelId, Date.now() + wait * (0.8 + Math.random() * 0.4));
     this.emit(channelId, next);

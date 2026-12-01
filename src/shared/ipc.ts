@@ -1,4 +1,14 @@
-import type { Group, LayoutMode, PanelTab, Settings, StreamAction, StreamInfo, Tile, ViewScope } from './types';
+import type {
+  Group,
+  LayoutMode,
+  PanelTab,
+  ResizePhase,
+  Settings,
+  StreamAction,
+  StreamInfo,
+  ViewScope,
+  WindowAction,
+} from './types';
 
 export const IPC = {
   getState: 'ui:get-state',
@@ -8,6 +18,7 @@ export const IPC = {
   tiles: 'ui:tiles',
   getTiles: 'ui:get-tiles',
   editGroup: 'ui:edit-group',
+  settingsShown: 'ui:settings-shown',
 } as const;
 
 export interface UiState {
@@ -20,9 +31,8 @@ export interface UiState {
   panelTab: PanelTab;
   chatChannel: string | null;
   settings: Settings;
+  maximized: boolean;
 }
-
-export type TilesPayload = Tile[];
 
 export type UiCommand =
   | { type: 'add-channel'; input: string }
@@ -34,11 +44,13 @@ export type UiCommand =
   | { type: 'panel-tab'; tab: PanelTab }
   | { type: 'select-chat'; channelId: string; open: boolean }
   | { type: 'set-settings'; settings: Partial<Settings> }
-  | { type: 'panel-resize'; phase: 'start' | 'move' | 'end'; screenX: number }
+  | { type: 'panel-resize'; phase: ResizePhase; screenX: number }
   | { type: 'panel-reset-width' }
   | { type: 'new-group' }
   | { type: 'group-menu'; groupId: string }
   | { type: 'rename-group'; groupId: string; name: string }
   | { type: 'login' }
   | { type: 'logout' }
-  | { type: 'open-settings' };
+  | { type: 'open-settings' }
+  | { type: 'close-settings' }
+  | { type: 'window'; action: WindowAction };

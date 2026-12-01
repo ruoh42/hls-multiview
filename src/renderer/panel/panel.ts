@@ -1,6 +1,14 @@
 import type { UiState } from '../../shared/ipc';
-import type { StreamAction, StreamInfo, StreamStatus } from '../../shared/types';
+import { includes, PANEL_TABS, type StreamAction, type StreamInfo, type StreamStatus } from '../../shared/types';
 import { api } from '../common/api';
+
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+const list = $<HTMLUListElement>('stream-list');
+const empty = $<HTMLParagraphElement>('empty');
+const audioFollow = $<HTMLInputElement>('audio-follow');
+const chatTabs = $<HTMLElement>('chat-tabs');
+const handle = $<HTMLDivElement>('resize-handle');
+const tabButtons = [...document.querySelectorAll<HTMLButtonElement>('.panel-tabs button')];
 
 const STATUS_LABEL: Record<StreamStatus, string> = {
   live: 'LIVE',
@@ -74,8 +82,6 @@ function soundButton(s: StreamInfo, onClick: () => void): HTMLButtonElement {
   return btn;
 }
 
-const list = document.getElementById('stream-list') as HTMLUListElement;
-const empty = document.getElementById('empty') as HTMLParagraphElement;
 
 const send = (action: StreamAction, channelId: string) => () => api.send({ type: 'stream', action, channelId });
 const openChat = (channelId: string) => () => api.send({ type: 'select-chat', channelId, open: true });
@@ -119,25 +125,24 @@ function render(state: UiState) {
   chatTabs.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 }
 
-const tabButtons = [...document.querySelectorAll<HTMLButtonElement>('.panel-tabs button')];
 for (const btn of tabButtons) {
   btn.addEventListener('click', () => {
     const tab = btn.dataset.tab;
-    if (tab === 'list' || tab === 'chat') api.send({ type: 'panel-tab', tab });
+    if (includes(PANEL_TABS, tab)) api.send({ type: 'panel-tab', tab });
   });
 }
-const audioFollow = document.getElementById('audio-follow') as HTMLInputElement;
 audioFollow.addEventListener('change', () => api.send({ type: 'set-settings', settings: { audioFollowsChat: audioFollow.checked } }));
 
-const chatTabs = document.getElementById('chat-tabs') as HTMLElement;
-chatTabs.addEventListener('wheel', (e) => {
-  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+chatTabs.addEventListener(
+  'wheel',
+  (e) => {
+    if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
     chatTabs.scrollLeft += e.deltaY;
     e.preventDefault();
-  }
-}, { passive: false });
+  },
+  { passive: false },
+);
 
-const handle = document.getElementById('resize-handle') as HTMLDivElement;
 handle.addEventListener('pointerdown', (e) => {
   handle.setPointerCapture(e.pointerId);
   document.body.classList.add('resizing');
@@ -152,8 +157,8 @@ const endResize = (e: PointerEvent) => {
   api.send({ type: 'panel-resize', phase: 'end', screenX: e.screenX });
 };
 handle.addEventListener('pointerup', endResize);
-handle.addEventListener('dblclick', () => api.send({ type: 'panel-reset-width' }));
 handle.addEventListener('lostpointercapture', endResize);
+handle.addEventListener('dblclick', () => api.send({ type: 'panel-reset-width' }));
 
 api.onState(render);
 void api.getState().then((s) => s && render(s));

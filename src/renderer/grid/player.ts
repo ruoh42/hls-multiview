@@ -1,5 +1,5 @@
 import Hls, { type ErrorData } from 'hls.js';
-import type { TilesPayload, UiCommand } from '../../shared/ipc';
+import type { UiCommand } from '../../shared/ipc';
 import type { StreamStatus, Tile } from '../../shared/types';
 
 interface GridOptions {
@@ -9,10 +9,17 @@ interface GridOptions {
 }
 
 const TIERS = [144, 360, 480, 720, 1080];
-const LONG_PRESS_MS = 500;
+const TIER_BREAKPOINTS = [170, 330, 520, 760];
+const RETRY_BASE_MS = 2000;
+const MAX_NETWORK_RETRIES = 3;
+const MAX_MEDIA_RECOVERIES = 2;
+const STALL_MS = 15000;
+const MAX_STALL_RESTARTS = 2;
+const SNAPSHOT_MAX_WIDTH = 480;
 
 function tierFor(tileHeight: number, penalty: number, max: number): number {
-  const base = tileHeight < 170 ? 0 : tileHeight < 330 ? 1 : tileHeight < 520 ? 2 : tileHeight < 760 ? 3 : 4;
+  const found = TIER_BREAKPOINTS.findIndex((h) => tileHeight < h);
+  const base = found === -1 ? TIERS.length - 1 : found;
   const tier = TIERS[Math.max(0, base - penalty)];
   return max > 0 ? Math.min(tier, max) : tier;
 }
@@ -22,7 +29,7 @@ const MESSAGE: Partial<Record<StreamStatus, string>> = {
   offline: '방송 중이 아닙니다',
   restricted: '시청할 수 없는 방송입니다 (로그인 · 성인 인증 필요)',
   error: '방송 정보를 가져오지 못했습니다',
-  sleeping: '휴면 중 · 클릭하면 재생',
+  sleeping: '클릭하면 다시 재생',
 };
 
 const HLS_CONFIG = {
@@ -39,11 +46,6 @@ const setText = (el: HTMLElement, text: string) => {
   if (el.textContent !== text) el.textContent = text;
 };
 
-const RETRY_BASE_MS = 2000;
-const MAX_NETWORK_RETRIES = 3;
-const STALL_MS = 15000;
-const MAX_STALL_RESTARTS = 2;
-
 class TilePlayer {
   readonly el = document.createElement('div');
   private video: HTMLVideoElement | null = null;
@@ -58,8 +60,6 @@ class TilePlayer {
   private retryTimer = 0;
   private stallTimer = 0;
   private stallRestarts = 0;
-  private longPressTimer = 0;
-  private longPressed = false;
 
   constructor(
     tile: Tile,
@@ -74,7 +74,6 @@ class TilePlayer {
 
     const send = opts.send;
     this.el.addEventListener('click', () => {
-      if (this.longPressed) return void (this.longPressed = false);
       const t = this.tile;
       if (t.status === 'sleeping') send({ type: 'stream', action: 'wake', channelId: t.channelId });
       else if (t.promoteOnClick) send({ type: 'stream', action: 'promote', channelId: t.channelId });
@@ -83,21 +82,6 @@ class TilePlayer {
     this.el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       send({ type: 'stream', action: 'menu', channelId: this.tile.channelId });
-    });
-    this.el.addEventListener('pointerdown', (e) => {
-      if (e.pointerType !== 'touch') return;
-      this.longPressed = false;
-      clearTimeout(this.longPressTimer);
-      this.longPressTimer = window.setTimeout(() => {
-        this.longPressed = true;
-        send({ type: 'stream', action: 'menu', channelId: this.tile.channelId });
-      }, LONG_PRESS_MS);
-    });
-    const cancelLongPress = () => clearTimeout(this.longPressTimer);
-    this.el.addEventListener('pointerup', cancelLongPress);
-    this.el.addEventListener('pointercancel', cancelLongPress);
-    this.el.addEventListener('pointermove', (e) => {
-      if (e.pointerType === 'touch' && (Math.abs(e.movementX) > 4 || Math.abs(e.movementY) > 4)) cancelLongPress();
     });
     this.update(tile);
   }
@@ -135,7 +119,6 @@ class TilePlayer {
   }
 
   destroy(): void {
-    clearTimeout(this.longPressTimer);
     this.stop();
     this.el.remove();
   }
@@ -230,13 +213,9 @@ class TilePlayer {
       this.retryTimer = window.setTimeout(() => hls.startLoad(), RETRY_BASE_MS * 2 ** (this.retries - 1));
       return;
     }
-    if (data.type === Hls.ErrorTypes.MEDIA_ERROR && this.mediaRecoveries < 2) {
-      this.mediaRecoveries++;
-      if (this.mediaRecoveries === 1) hls.recoverMediaError();
-      else {
-        hls.swapAudioCodec();
-        hls.recoverMediaError();
-      }
+    if (data.type === Hls.ErrorTypes.MEDIA_ERROR && this.mediaRecoveries < MAX_MEDIA_RECOVERIES) {
+      if (this.mediaRecoveries++ > 0) hls.swapAudioCodec();
+      hls.recoverMediaError();
       return;
     }
     this.report();
@@ -254,7 +233,7 @@ class TilePlayer {
     if (!video || !video.videoWidth) return;
     try {
       const canvas = document.createElement('canvas');
-      const scale = Math.min(1, 480 / video.videoWidth);
+      const scale = Math.min(1, SNAPSHOT_MAX_WIDTH / video.videoWidth);
       canvas.width = Math.round(video.videoWidth * scale);
       canvas.height = Math.round(video.videoHeight * scale);
       canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -263,7 +242,7 @@ class TilePlayer {
   }
 }
 
-export function mountGrid(opts: GridOptions): (tiles: TilesPayload) => void {
+export function mountGrid(opts: GridOptions): (tiles: Tile[]) => void {
   const players = new Map<string, TilePlayer>();
   return (tiles) => {
     const seen = new Set<string>();

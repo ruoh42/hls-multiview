@@ -1,4 +1,4 @@
-import type { Group, LayoutMode, ViewScope } from '../shared/types';
+import { GROUP_NAME_MAX, type Group, type LayoutMode, type ViewScope } from '../shared/types';
 
 export interface GroupsSnapshot {
   groups: Group[];
@@ -7,8 +7,7 @@ export interface GroupsSnapshot {
   mainChannel: string | null;
 }
 
-const MAX_NAME_LENGTH = 30;
-const newId = () => 'g-' + Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+const newId = () => 'g-' + crypto.randomUUID().slice(0, 8);
 
 export class GroupsModel {
   groups: Group[] = [{ id: 'default', name: '기본', channelIds: [] }];
@@ -83,14 +82,16 @@ export class GroupsModel {
     const names = new Set(this.groups.map((g) => g.name));
     let n = this.groups.length + 1;
     while (names.has(`그룹 ${n}`)) n++;
-    const group: Group = { id: newId(), name: `그룹 ${n}`, channelIds: [] };
+    let id = newId();
+    while (this.group(id)) id = newId();
+    const group: Group = { id, name: `그룹 ${n}`, channelIds: [] };
     this.groups.push(group);
     return group;
   }
 
   renameGroup(groupId: string, name: string): boolean {
-    const group = this.groups.find((g) => g.id === groupId);
-    const trimmed = name.trim().slice(0, MAX_NAME_LENGTH);
+    const group = this.group(groupId);
+    const trimmed = name.trim().slice(0, GROUP_NAME_MAX);
     if (!group || !trimmed) return false;
     group.name = trimmed;
     return true;

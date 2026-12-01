@@ -1,6 +1,8 @@
 import { WebContentsView, type BaseWindow } from 'electron';
+import { DEFAULT_SETTINGS } from '../shared/types';
 import type { Rect } from '../core/layout';
-import { allowNaverPopups, CHZZK_PARTITION, openExternal } from './session';
+import { allowNaverPopups, NAVER_WEB_PREFERENCES, openExternal } from './session';
+import { themeBackground } from './theme';
 
 const chatUrl = (channelId: string) => `https://chzzk.naver.com/live/${channelId}/chat`;
 
@@ -10,7 +12,7 @@ export class ChatManager {
   private active: string | null = null;
   private visible = false;
   private bounds: Rect = { x: 0, y: 0, width: 0, height: 0 };
-  private keepAlive = 3;
+  private keepAlive = DEFAULT_SETTINGS.chatKeepAlive;
 
   constructor(private win: BaseWindow) {}
 
@@ -49,6 +51,10 @@ export class ChatManager {
     this.apply();
   }
 
+  setBackground(color: string): void {
+    for (const view of this.views.values()) view.setBackgroundColor(color);
+  }
+
   reloadAll(): void {
     for (const view of this.views.values()) view.webContents.reload();
   }
@@ -62,15 +68,8 @@ export class ChatManager {
   }
 
   private create(channelId: string): WebContentsView {
-    const view = new WebContentsView({
-      webPreferences: {
-        partition: CHZZK_PARTITION,
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-      },
-    });
-    view.setBackgroundColor('#141517');
+    const view = new WebContentsView({ webPreferences: NAVER_WEB_PREFERENCES });
+    view.setBackgroundColor(themeBackground());
     const wc = view.webContents;
     wc.setAudioMuted(true);
     const home = chatUrl(channelId);

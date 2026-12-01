@@ -1,12 +1,33 @@
-export type LayoutMode = 'grid' | 'focus';
+export const LAYOUT_MODES = ['grid', 'focus'] as const;
+export type LayoutMode = (typeof LAYOUT_MODES)[number];
 
-export type PanelTab = 'list' | 'chat';
+export const PANEL_TABS = ['list', 'chat'] as const;
+export type PanelTab = (typeof PANEL_TABS)[number];
+
+export const THEME_OPTIONS = ['system', 'light', 'dark'] as const;
+export type ThemeMode = (typeof THEME_OPTIONS)[number];
+
+export const WINDOW_ACTIONS = ['minimize', 'maximize', 'close'] as const;
+export type WindowAction = (typeof WINDOW_ACTIONS)[number];
+
+export const STREAM_ACTIONS = ['mute', 'unmute', 'promote', 'reload', 'remove', 'wake', 'menu'] as const;
+export type StreamAction = (typeof STREAM_ACTIONS)[number];
+
+export const RESIZE_PHASES = ['start', 'move', 'end'] as const;
+export type ResizePhase = (typeof RESIZE_PHASES)[number];
+
+export const QUALITY_OPTIONS = [0, 1080, 720, 480, 360] as const;
+export type MaxQuality = (typeof QUALITY_OPTIONS)[number];
+
+export const CHAT_KEEP_ALIVE_RANGE = { min: 1, max: 10 } as const;
+export const GROUP_NAME_MAX = 30;
 
 export interface Settings {
   audioFollowsChat: boolean;
   autoDegrade: boolean;
-  maxQuality: 0 | 1080 | 720 | 480 | 360;
+  maxQuality: MaxQuality;
   chatKeepAlive: number;
+  theme: ThemeMode;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -14,10 +35,8 @@ export const DEFAULT_SETTINGS: Settings = {
   autoDegrade: true,
   maxQuality: 0,
   chatKeepAlive: 3,
+  theme: 'system',
 };
-
-export const QUALITY_OPTIONS = [0, 1080, 720, 480, 360] as const;
-export const CHAT_KEEP_ALIVE_RANGE = { min: 1, max: 10 } as const;
 
 export interface Group {
   id: string;
@@ -38,8 +57,6 @@ export interface StreamInfo {
   isMain: boolean;
 }
 
-export type StreamAction = 'mute' | 'unmute' | 'promote' | 'reload' | 'remove' | 'wake' | 'menu';
-
 export interface Tile {
   channelId: string;
   x: number;
@@ -57,3 +74,5 @@ export interface Tile {
   qualityPenalty: number;
   maxQuality: number;
 }
+
+export const includes = <T>(list: readonly T[], v: unknown): v is T => list.includes(v as T);

@@ -14,7 +14,8 @@
 }
 
 .panel-tabs button {
-  padding: 6px 10px 8px;
+  padding: 6px 10px 9px;
+  font-weight: 500;
   border: none;
   border-bottom: 2px solid transparent;
   background: none;
@@ -23,6 +24,7 @@
 
 .panel-tabs button[aria-selected='true'] {
   color: var(--text);
+  font-weight: 600;
   border-bottom-color: var(--accent);
 }
 
@@ -63,22 +65,28 @@ body:not([data-tab='chat']) .chat-tabs {
 .chat-tabs button {
   flex: none;
   max-width: 140px;
-  padding: 0 10px;
+  padding: 0 11px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 14px;
-  background: var(--surface);
+  background: none;
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.chat-tabs button[aria-selected='true'] {
-  border-color: var(--accent);
-  color: var(--accent);
+.chat-tabs button:hover {
+  background: var(--surface);
 }
 
-.chat-tabs button[data-status='offline'] {
+.chat-tabs button[aria-selected='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.chat-tabs button[data-status='offline']:not([aria-selected='true']) {
   color: var(--text-dim);
 }
 
@@ -100,7 +108,7 @@ body:not([data-tab='chat']) .chat-tabs {
   align-items: center;
   gap: 4px 8px;
   padding: 8px 6px 8px 10px;
-  border-radius: 8px;
+  border-radius: 9px;
   cursor: pointer;
 }
 
@@ -151,7 +159,7 @@ body:not([data-tab='chat']) .chat-tabs {
 
 .badge[data-status='error'],
 .badge[data-status='restricted'] {
-  color: var(--accent-text);
+  color: var(--warn-text);
   background: var(--warn);
 }
 
@@ -224,7 +232,7 @@ body[data-tab='chat'] .panel-body {
 
 .resize-handle:hover,
 body.resizing .resize-handle {
-  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 body.resizing {

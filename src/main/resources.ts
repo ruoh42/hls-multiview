@@ -4,16 +4,11 @@ import os from 'node:os';
 
 export type Pressure = 'high' | 'normal' | 'low';
 
-export interface ResourceSample {
-  memAvailablePct: number;
-  memPressureLevel: number;
-  cpuPct: number;
-}
-
 const SAMPLE_MS = 5000;
 const HIGH = { memAvailablePct: 15, cpuPct: 75 };
 const LOW = { memAvailablePct: 30, cpuPct: 50 };
 const CPU_HIGH_STREAK = 2;
+const CRITICAL_PRESSURE = 4;
 const CORES = os.availableParallelism() || 1;
 
 function sysctl(names: string[]): Promise<(number | null)[]> {
@@ -39,7 +34,7 @@ export class ResourceMonitor {
   private cpuHighStreak = 0;
   private timer: NodeJS.Timeout;
 
-  constructor(private onSample: (pressure: Pressure, sample: ResourceSample) => void) {
+  constructor(private onSample: (pressure: Pressure) => void) {
     this.timer = setInterval(() => void this.tick(), SAMPLE_MS);
   }
 
@@ -48,21 +43,12 @@ export class ResourceMonitor {
   }
 
   private async tick(): Promise<void> {
-    const cpuTotal = app.getAppMetrics().reduce((sum, m) => sum + m.cpu.percentCPUUsage, 0);
-    const mem = await memoryStatus();
-    const sample: ResourceSample = {
-      memAvailablePct: Math.round(mem.availablePct),
-      memPressureLevel: mem.pressureLevel,
-      cpuPct: Math.round(cpuTotal / CORES),
-    };
-    this.cpuHighStreak = sample.cpuPct > HIGH.cpuPct ? this.cpuHighStreak + 1 : 0;
-    const high =
-      sample.memAvailablePct < HIGH.memAvailablePct ||
-      sample.memPressureLevel >= 4 ||
-      this.cpuHighStreak >= CPU_HIGH_STREAK;
-    const low =
-      sample.memAvailablePct > LOW.memAvailablePct && sample.memPressureLevel < 4 && sample.cpuPct < LOW.cpuPct;
-
-    this.onSample(high ? 'high' : low ? 'low' : 'normal', sample);
+    const cpu = app.getAppMetrics().reduce((sum, m) => sum + m.cpu.percentCPUUsage, 0) / CORES;
+    const { availablePct: mem, pressureLevel } = await memoryStatus();
+    const critical = pressureLevel >= CRITICAL_PRESSURE;
+    this.cpuHighStreak = cpu > HIGH.cpuPct ? this.cpuHighStreak + 1 : 0;
+    const high = mem < HIGH.memAvailablePct || critical || this.cpuHighStreak >= CPU_HIGH_STREAK;
+    const low = mem > LOW.memAvailablePct && !critical && cpu < LOW.cpuPct;
+    this.onSample(high ? 'high' : low ? 'low' : 'normal');
   }
 }

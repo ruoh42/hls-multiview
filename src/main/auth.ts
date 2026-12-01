@@ -1,59 +1,57 @@
 import { BrowserWindow, session, type BaseWindow } from 'electron';
-import { CHZZK_PARTITION, restrictToNaver } from './session';
+import { CHZZK_PARTITION, NAVER_WEB_PREFERENCES, restrictToNaver } from './session';
 
 const HOME = 'https://chzzk.naver.com/';
+const HOME_HOST = new URL(HOME).hostname;
 const LOGIN_URL = `https://nid.naver.com/nidlogin.login?url=${encodeURIComponent(HOME)}`;
 const LOGIN_COOKIE = 'NID_AUT';
+const CLOSE_DELAY_MS = 800;
+
+const hostOf = (url: string) => URL.parse(url)?.hostname ?? '';
 
 export class Auth {
   loggedIn = false;
   private window: BrowserWindow | null = null;
   private checkTimer: NodeJS.Timeout | null = null;
+  private readonly ses = session.fromPartition(CHZZK_PARTITION);
 
   constructor(private onChange: (loggedIn: boolean, persistent: boolean) => void) {
-    const ses = session.fromPartition(CHZZK_PARTITION);
-    ses.cookies.on('changed', (_e, cookie) => {
+    this.ses.cookies.on('changed', (_e, cookie) => {
       if (cookie.name === LOGIN_COOKIE) this.scheduleCheck();
     });
     void this.check();
   }
 
   openLoginWindow(parent: BaseWindow): void {
-    if (this.window) {
-      this.window.focus();
-      return;
-    }
+    if (this.window) return this.window.focus();
     const win = new BrowserWindow({
       parent,
       width: 960,
       height: 760,
       title: '치지직 로그인',
       autoHideMenuBar: true,
-      webPreferences: {
-        partition: CHZZK_PARTITION,
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-      },
+      webPreferences: NAVER_WEB_PREFERENCES,
     });
     this.window = win;
     win.on('closed', () => (this.window = null));
-
-    const wc = win.webContents;
-    restrictToNaver(wc, win);
-    wc.on('did-navigate', (_e, url) => {
-      if (this.loggedIn && new URL(url).hostname === 'chzzk.naver.com') setTimeout(() => win.close(), 800);
-    });
-
-    void wc.loadURL(LOGIN_URL);
+    restrictToNaver(win.webContents, win);
+    win.webContents.on('did-navigate', () => this.closeLoginWindowIfDone());
+    void win.webContents.loadURL(LOGIN_URL);
   }
 
   async logout(): Promise<void> {
-    const ses = session.fromPartition(CHZZK_PARTITION);
-    await ses.clearStorageData({
+    await this.ses.clearStorageData({
       storages: ['cookies', 'localstorage', 'indexdb', 'serviceworkers', 'cachestorage'],
     });
     await this.check();
+  }
+
+  private closeLoginWindowIfDone(): void {
+    const win = this.window;
+    if (!this.loggedIn || !win || hostOf(win.webContents.getURL() || HOME) !== HOME_HOST) return;
+    setTimeout(() => {
+      if (!win.isDestroyed()) win.close();
+    }, CLOSE_DELAY_MS);
   }
 
   private scheduleCheck(): void {
@@ -63,14 +61,12 @@ export class Auth {
 
   private async check(): Promise<void> {
     this.checkTimer = null;
-    const cookies = await session.fromPartition(CHZZK_PARTITION).cookies.get({ name: LOGIN_COOKIE });
+    const cookies = await this.ses.cookies.get({ name: LOGIN_COOKIE });
     const login = cookies.filter((c) => c.domain?.endsWith('naver.com'));
     const loggedIn = login.length > 0;
     if (loggedIn === this.loggedIn) return;
     this.loggedIn = loggedIn;
     this.onChange(loggedIn, login.some((c) => !c.session));
-    if (loggedIn && this.window && new URL(this.window.webContents.getURL() || HOME).hostname === 'chzzk.naver.com') {
-      setTimeout(() => this.window?.close(), 800);
-    }
+    this.closeLoginWindowIfDone();
   }
 }

@@ -1,8 +1,15 @@
-import { app, session, shell, type BaseWindow, type Session, type WebContents } from 'electron';
+import { app, session, shell, type BaseWindow, type Session, type WebContents, type WebPreferences } from 'electron';
+import path from 'node:path';
 
 export const CHZZK_PARTITION = 'persist:chzzk';
 
-const NAVER_WEB_PREFERENCES = { partition: CHZZK_PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: true };
+const SANDBOXED: WebPreferences = { contextIsolation: true, nodeIntegration: false, sandbox: true };
+
+export const NAVER_WEB_PREFERENCES: WebPreferences = { ...SANDBOXED, partition: CHZZK_PARTITION };
+
+export const UI_WEB_PREFERENCES: WebPreferences = { ...SANDBOXED, preload: path.join(__dirname, '../preload/ui.js') };
+
+export const rendererPage = (name: string) => path.join(__dirname, `../renderer/${name}/index.html`);
 
 const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write']);
 
@@ -11,17 +18,30 @@ function denyPermissions(ses: Session): void {
   ses.setPermissionCheckHandler((_wc, permission) => ALLOWED_PERMISSIONS.has(permission));
 }
 
-const isNaverUrl = (url: string) => {
+const NAVER_HOST = /(^|\.)naver\.(com|net)$/;
+
+function isNaverUrl(url: string): boolean {
   try {
     const { protocol, hostname } = new URL(url);
-    return protocol === 'https:' && /(^|\.)naver\.(com|net)$/.test(hostname);
+    return protocol === 'https:' && NAVER_HOST.test(hostname);
   } catch {
     return false;
   }
-};
+}
 
 export function openExternal(url: string): void {
-  if (url.startsWith('https://') || url.startsWith('http://')) void shell.openExternal(url);
+  try {
+    const { protocol } = new URL(url);
+    if (protocol === 'https:' || protocol === 'http:') void shell.openExternal(url);
+  } catch {}
+}
+
+export function lockDownLocalView(wc: WebContents): void {
+  wc.on('will-navigate', (e) => e.preventDefault());
+  wc.setWindowOpenHandler(({ url }) => {
+    openExternal(url);
+    return { action: 'deny' };
+  });
 }
 
 export function allowNaverPopups(wc: WebContents, parent: BaseWindow): void {
@@ -40,17 +60,14 @@ export function allowNaverPopups(wc: WebContents, parent: BaseWindow): void {
 
 export function restrictToNaver(wc: WebContents, parent: BaseWindow): void {
   wc.on('will-navigate', (e) => {
-    if (!isNaverUrl(e.url)) {
-      e.preventDefault();
-      openExternal(e.url);
-    }
+    if (isNaverUrl(e.url)) return;
+    e.preventDefault();
+    openExternal(e.url);
   });
   allowNaverPopups(wc, parent);
 }
 
-function cleanUserAgent(ua: string): string {
-  return ua.replace(/ (?!AppleWebKit\/|Chrome\/|Safari\/|Version\/)[A-Za-z][\w.-]*\/[\w.]+/g, '');
-}
+const cleanUserAgent = (ua: string) => ua.replace(/ (?!AppleWebKit\/|Chrome\/|Safari\/|Version\/)[A-Za-z][\w.-]*\/[\w.]+/g, '');
 
 export function setupChzzkSession(): void {
   app.userAgentFallback = cleanUserAgent(app.userAgentFallback);
@@ -60,7 +77,10 @@ export function setupChzzkSession(): void {
   denyPermissions(session.defaultSession);
 }
 
+const API_ORIGIN = 'https://api.chzzk.naver.com';
+
 export async function fetchLiveJson(url: string): Promise<unknown> {
+  if (new URL(url).origin !== API_ORIGIN) throw new Error(`blocked: ${url}`);
   const res = await session.fromPartition(CHZZK_PARTITION).fetch(url, { credentials: 'include' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();

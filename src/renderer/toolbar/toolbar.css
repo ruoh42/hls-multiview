@@ -1,78 +1,160 @@
 body {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 10px;
+  gap: 8px;
+  padding: 0 0 0 12px;
   overflow: hidden;
   border-bottom: 1px solid var(--border);
   line-height: 1;
+  -webkit-app-region: drag;
+}
+
+[data-platform='darwin'] body {
+  padding: 0 12px 0 10px;
+}
+
+button,
+input {
+  -webkit-app-region: no-drag;
 }
 
 button {
   height: 28px;
   padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+  color: var(--text-dim);
+  transition: background 0.12s, color 0.12s;
 }
 
 button:hover {
   background: var(--surface-hover);
+  color: var(--text);
+}
+
+button svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+button.icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  padding: 0;
+}
+
+.brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin-right: 4px;
+}
+
+.brand-mark {
+  width: 16px;
+  height: 16px;
+  fill: var(--text);
 }
 
 .tabs {
   display: flex;
-  gap: 4px;
+  gap: 2px;
   min-width: 0;
+  padding: 3px;
   overflow-x: auto;
+  border-radius: 9px;
+  background: var(--surface);
   scrollbar-width: none;
+  -webkit-app-region: no-drag;
+}
+
+.tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .tabs button {
   flex: none;
-  color: var(--text-dim);
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-weight: 500;
 }
 
 .tabs button[aria-pressed='true'] {
   color: var(--accent-text);
   background: var(--accent);
-  border-color: var(--accent);
 }
 
 .tabs .group-name-input {
   flex: none;
-  height: 28px;
+  height: 24px;
   padding: 0 8px;
   border: 1px solid var(--accent);
   border-radius: 6px;
-  background: var(--surface);
+  outline: none;
+  background: var(--bg);
   color: var(--text);
 }
 
 .tabs .new-group {
-  width: 28px;
+  width: 24px;
   padding: 0;
+  font-size: 15px;
 }
 
 .add {
+  position: relative;
   display: flex;
+  flex: 0 1 300px;
+  min-width: 160px;
+  align-items: center;
   gap: 4px;
+  height: 30px;
+  padding: 0 3px 0 30px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  -webkit-app-region: no-drag;
+}
+
+.add:focus-within {
+  border-color: var(--accent);
+}
+
+.add-icon {
+  position: absolute;
+  left: 9px;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: var(--text-dim);
+  stroke-width: 2;
+  stroke-linecap: round;
 }
 
 .add input {
-  width: 300px;
-  height: 28px;
-  padding: 0 10px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface);
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: none;
 }
 
 .add input::placeholder {
   color: var(--text-dim);
 }
 
-.add input.error {
+.add:has(input.error) {
   border-color: var(--danger);
 }
 
@@ -80,33 +162,58 @@ button:hover {
   color: var(--danger);
 }
 
-.segmented {
-  display: flex;
+.add button {
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 600;
 }
 
-.segmented button {
-  border-radius: 0;
-  color: var(--text-dim);
-}
-
-.segmented button:first-child {
-  border-radius: 6px 0 0 6px;
-}
-
-.segmented button:last-child {
-  border-radius: 0 6px 6px 0;
-  border-left: none;
-}
-
-.segmented button[aria-checked='true'] {
-  color: var(--text);
-  background: var(--surface-hover);
+.add button:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+  opacity: 0.85;
 }
 
 .spacer {
   flex: 1;
+  min-width: 8px;
+}
+
+.segmented {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--surface);
+}
+
+.segmented button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+}
+
+.segmented button[aria-checked='true'] {
+  color: var(--text);
+  background: var(--bg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
 #panel-btn[aria-pressed='true'] {
-  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.login {
+  flex: none;
+  border-color: var(--border);
+  color: var(--text);
+  font-weight: 500;
 }

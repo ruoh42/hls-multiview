@@ -4,7 +4,7 @@ import path from 'node:path';
 import { isChannelId } from '../core/channel';
 import type { GroupsSnapshot } from '../core/groups';
 import { sanitizeSettings } from '../core/settings';
-import type { Group, PanelTab, Settings, ViewScope } from '../shared/types';
+import { GROUP_NAME_MAX, type Group, type PanelTab, type Settings, type ViewScope } from '../shared/types';
 
 const STATE_VERSION = 1;
 const SAVE_DELAY_MS = 500;
@@ -17,7 +17,7 @@ export interface WindowState {
   maximized: boolean;
 }
 
-interface PanelState {
+export interface PanelState {
   open: boolean;
   width: number;
   tab: PanelTab;
@@ -38,7 +38,9 @@ const file = () => path.join(app.getPath('userData'), 'state.json');
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const channelOrNull = (v: unknown) => (typeof v === 'string' && isChannelId(v) ? v : null);
+const isChannel = (v: unknown): v is string => typeof v === 'string' && isChannelId(v);
+const channelOrNull = (v: unknown) => (isChannel(v) ? v : null);
+const parseChannelList = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter(isChannel))] : []);
 
 function parseGroups(v: unknown): Group[] {
   if (!Array.isArray(v)) return [];
@@ -47,10 +49,8 @@ function parseGroups(v: unknown): Group[] {
   for (const g of v) {
     if (!isObj(g) || typeof g.id !== 'string' || typeof g.name !== 'string' || seen.has(g.id)) continue;
     seen.add(g.id);
-    const channelIds = Array.isArray(g.channelIds)
-      ? [...new Set(g.channelIds.filter((id): id is string => typeof id === 'string' && isChannelId(id)))]
-      : [];
-    groups.push({ id: g.id, name: g.name.slice(0, 30) || '그룹', channelIds });
+    const channelIds = parseChannelList(g.channelIds);
+    groups.push({ id: g.id, name: g.name.trim().slice(0, GROUP_NAME_MAX) || '그룹', channelIds });
   }
   return groups;
 }

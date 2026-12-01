@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { IPC, type TilesPayload, type UiCommand, type UiState } from '../shared/ipc';
+import { IPC, type UiCommand, type UiState } from '../shared/ipc';
+import type { Tile } from '../shared/types';
 
 const on =
   <T>(channel: string) =>
@@ -8,13 +9,15 @@ const on =
   };
 
 const api = {
+  platform: process.platform,
   getState: (): Promise<UiState> => ipcRenderer.invoke(IPC.getState),
-  getTiles: (): Promise<TilesPayload> => ipcRenderer.invoke(IPC.getTiles),
+  getTiles: (): Promise<Tile[]> => ipcRenderer.invoke(IPC.getTiles),
   send: (cmd: UiCommand): void => ipcRenderer.send(IPC.command, cmd),
   onState: on<UiState>(IPC.state),
   onNotice: on<string>(IPC.notice),
   onEditGroup: on<string>(IPC.editGroup),
-  onTiles: on<TilesPayload>(IPC.tiles),
+  onTiles: on<Tile[]>(IPC.tiles),
+  onSettingsShown: on<void>(IPC.settingsShown),
 };
 
 contextBridge.exposeInMainWorld('chzzk', api);

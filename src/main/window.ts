@@ -1,16 +1,14 @@
-import { BaseWindow, screen, WebContentsView, type WebContents } from 'electron';
-import path from 'node:path';
-import type { PanelTab } from '../shared/types';
+import { BaseWindow, screen, WebContentsView } from 'electron';
 import { GAP, type Rect } from '../core/layout';
-import { openExternal } from './session';
-import type { WindowState } from './store';
+import { lockDownLocalView, rendererPage, UI_WEB_PREFERENCES } from './session';
+import type { PanelState, WindowState } from './store';
+import { themeBackground } from './theme';
 
 const TOOLBAR_HEIGHT = 44;
 const PANEL_HEADER_HEIGHT = 88;
 const RESIZE_HANDLE_WIDTH = 6;
 const PANEL_MIN_WIDTH = 260;
 export const PANEL_DEFAULT_WIDTH = 380;
-const BG = '#141517';
 
 export interface MainWindow {
   win: BaseWindow;
@@ -19,33 +17,17 @@ export interface MainWindow {
   grid: WebContentsView;
 }
 
-interface PanelLayout {
-  open: boolean;
-  width: number;
-  tab: PanelTab;
-}
-
-function lockDownLocalView(wc: WebContents): void {
-  wc.on('will-navigate', (e) => e.preventDefault());
-  wc.setWindowOpenHandler(({ url }) => {
-    openExternal(url);
-    return { action: 'deny' };
-  });
-}
-
-function createUiView(win: BaseWindow, name: string): WebContentsView {
-  const view = new WebContentsView({
-    webPreferences: {
-      preload: path.join(__dirname, '../preload/ui.js'),
-      contextIsolation: true,
-      nodeIntegration: false,
-      sandbox: true,
-    },
-  });
-  view.setBackgroundColor(BG);
+export function createUiView(name: string, background: string): WebContentsView {
+  const view = new WebContentsView({ webPreferences: UI_WEB_PREFERENCES });
+  view.setBackgroundColor(background);
   lockDownLocalView(view.webContents);
+  void view.webContents.loadFile(rendererPage(name));
+  return view;
+}
+
+function addUiView(win: BaseWindow, name: string): WebContentsView {
+  const view = createUiView(name, themeBackground());
   win.contentView.addChildView(view);
-  void view.webContents.loadFile(path.join(__dirname, `../renderer/${name}/index.html`));
   return view;
 }
 
@@ -64,11 +46,17 @@ export function createMainWindow(saved: WindowState | null): MainWindow {
     minWidth: 800,
     minHeight: 500,
     title: 'HLS Multiview',
-    backgroundColor: BG,
+    backgroundColor: themeBackground(),
+    frame: false,
   });
 
   if (saved?.maximized) win.maximize();
-  return { win, grid: createUiView(win, 'grid'), toolbar: createUiView(win, 'toolbar'), panel: createUiView(win, 'panel') };
+  return { win, grid: addUiView(win, 'grid'), toolbar: addUiView(win, 'toolbar'), panel: addUiView(win, 'panel') };
+}
+
+export function setChromeBackground({ win, toolbar, panel, grid }: MainWindow, color: string): void {
+  win.setBackgroundColor(color);
+  for (const view of [toolbar, panel, grid]) view.setBackgroundColor(color);
 }
 
 export function windowState(win: BaseWindow): WindowState {
@@ -83,7 +71,7 @@ export function clampPanelWidth(win: BaseWindow, width: number): number {
 
 export function layoutChrome(
   { win, toolbar, panel, grid }: MainWindow,
-  p: PanelLayout,
+  p: PanelState,
 ): { streams: Rect; chat: Rect | null } {
   const [width, height] = win.getContentSize();
   const bodyHeight = Math.max(0, height - TOOLBAR_HEIGHT);

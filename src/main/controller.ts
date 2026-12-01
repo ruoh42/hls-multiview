@@ -1,24 +1,33 @@
-import { dialog, Menu, screen, type MenuItemConstructorOptions } from 'electron';
-import { IPC, type TilesPayload, type UiCommand, type UiState } from '../shared/ipc';
-import { DEFAULT_SETTINGS, type PanelTab, type Settings, type StreamAction } from '../shared/types';
-import { Auth } from './auth';
+import { dialog, Menu, nativeTheme, screen, type MenuItemConstructorOptions } from 'electron';
+import { IPC, type UiCommand, type UiState } from '../shared/ipc';
+import {
+  DEFAULT_SETTINGS,
+  type PanelTab,
+  type ResizePhase,
+  type Settings,
+  type StreamAction,
+  type Tile,
+  type WindowAction,
+} from '../shared/types';
 import { parseChannelInput } from '../core/channel';
-import { ChatManager } from './chat';
 import { GroupsModel } from '../core/groups';
 import { focusLayout, gridLayout, type Rect } from '../core/layout';
-import { ResourceMonitor, type Pressure, type ResourceSample } from './resources';
-import { sanitizeSettings } from '../core/settings';
-import { SettingsWindow } from './settings';
-import { fetchLiveJson } from './session';
-import { StateSaver, type LoadedState } from './store';
 import { StreamManager } from '../core/streams';
-import { clampPanelWidth, layoutChrome, PANEL_DEFAULT_WIDTH, windowState, type MainWindow } from './window';
+import { Auth } from './auth';
+import { ChatManager } from './chat';
+import { ResourceMonitor, type Pressure } from './resources';
+import { fetchLiveJson } from './session';
+import { SettingsOverlay } from './settings';
+import { StateSaver, type LoadedState } from './store';
+import { applyTheme, themeBackground } from './theme';
+import { clampPanelWidth, layoutChrome, PANEL_DEFAULT_WIDTH, setChromeBackground, windowState, type MainWindow } from './window';
 
 const RECOVER_INTERVAL_MS = 15000;
 const DEGRADE_COOLDOWN_MS = 15000;
 const MAX_QUALITY_PENALTY = 2;
 const RESIZE_POLL_MS = 16;
 const RESIZE_MAX_MS = 60_000;
+const PUSH_DELAY_MS = 100;
 
 export class Controller {
   private model = new GroupsModel();
@@ -30,9 +39,8 @@ export class Controller {
   private panelTab: PanelTab = 'list';
   private panelWidth = PANEL_DEFAULT_WIDTH;
   private chatChannel: string | null = null;
-  private settings: Settings = { ...DEFAULT_SETTINGS };
-  private settingsWindow: SettingsWindow;
-  private settingsWc: Electron.WebContents | null = null;
+  private settings: Settings = DEFAULT_SETTINGS;
+  private settingsOverlay: SettingsOverlay;
   private resize: { startX: number; startWidth: number; poll: NodeJS.Timeout; startedAt: number } | null = null;
   private area: Rect = { x: 0, y: 0, width: 0, height: 0 };
   private qualityPenalty = 0;
@@ -50,22 +58,25 @@ export class Controller {
     this.streams = new StreamManager(fetchLiveJson, () => this.schedulePush());
     this.chat = new ChatManager(main.win);
     this.chat.setKeepAlive(this.settings.chatKeepAlive);
-    this.settingsWindow = new SettingsWindow((wc) => (this.settingsWc = wc));
+    this.settingsOverlay = new SettingsOverlay(main.win);
     this.auth = new Auth((loggedIn, persistent) => {
-      console.info('[auth]', loggedIn ? `로그인됨 (재시작 후 유지: ${persistent})` : '로그아웃됨');
-      if (loggedIn && !persistent) {
-        this.notify("재시작 시 로그아웃됩니다 · '로그인 상태 유지'를 체크하세요");
-      }
+      if (loggedIn && !persistent) this.notify("재시작 시 로그아웃됩니다 · '로그인 상태 유지'를 체크하세요");
       this.streams.refreshAll();
       this.chat.reloadAll();
       this.pushState();
     });
-    this.monitor = new ResourceMonitor((pressure, sample) => this.onPressure(pressure, sample));
+    this.monitor = new ResourceMonitor((pressure) => this.onPressure(pressure));
     main.win.on('close', () => {
       this.save();
       this.saver.flush();
     });
+    const onThemeUpdated = () => this.applyBackground();
+    nativeTheme.on('updated', onThemeUpdated);
+    for (const event of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen'] as const) {
+      main.win.on(event as 'maximize', () => this.pushState());
+    }
     main.win.on('closed', () => {
+      nativeTheme.off('updated', onThemeUpdated);
       this.monitor.stop();
       this.streams.stop();
     });
@@ -98,9 +109,13 @@ export class Controller {
     });
   }
 
-  isAppUi(sender: Electron.WebContents): boolean {
+  private uiViews() {
     const { toolbar, panel, grid } = this.main;
-    return [toolbar, panel, grid].some((v) => v.webContents === sender) || sender === this.settingsWc;
+    return [toolbar, panel, grid];
+  }
+
+  isAppUi(sender: Electron.WebContents): boolean {
+    return this.uiViews().some((v) => v.webContents === sender) || sender === this.settingsOverlay.webContents;
   }
 
   uiState(): UiState {
@@ -119,6 +134,7 @@ export class Controller {
       panelTab: this.panelTab,
       chatChannel: this.chatChannel,
       settings: this.settings,
+      maximized: this.main.win.isMaximized(),
     };
   }
 
@@ -173,16 +189,41 @@ export class Controller {
         this.panelWidth = PANEL_DEFAULT_WIDTH;
         return this.relayout();
       case 'open-settings':
-        return this.settingsWindow.open(this.main.win);
+        return this.settingsOverlay.open();
+      case 'close-settings':
+        this.settingsOverlay.close();
+        return this.main.toolbar.webContents.focus();
+      case 'window':
+        return this.windowAction(cmd.action);
     }
   }
 
+  private windowAction(action: WindowAction): void {
+    const { win } = this.main;
+    switch (action) {
+      case 'minimize':
+        return win.minimize();
+      case 'maximize':
+        if (win.isFullScreen()) return win.setFullScreen(false);
+        return win.isMaximized() ? win.unmaximize() : win.maximize();
+      case 'close':
+        return win.close();
+    }
+  }
+
+  private applyBackground(): void {
+    const color = themeBackground();
+    setChromeBackground(this.main, color);
+    this.chat.setBackground(color);
+  }
+
   private applySettings(partial: Partial<Settings>): void {
-    const next = { ...this.settings, ...sanitizeSettings(partial) };
     const prev = this.settings;
+    const next = { ...prev, ...partial };
     this.settings = next;
     if (next.audioFollowsChat && !prev.audioFollowsChat) this.applyAudio();
     if (next.chatKeepAlive !== prev.chatKeepAlive) this.chat.setKeepAlive(next.chatKeepAlive);
+    if (next.theme !== prev.theme) applyTheme(next.theme);
     if (!next.autoDegrade && prev.autoDegrade) {
       this.qualityPenalty = 0;
       while (this.streams.wakeOne(this.model.orderedChannels()));
@@ -205,7 +246,7 @@ export class Controller {
     if (this.settings.audioFollowsChat && this.chatChannel) this.streams.soloAudio(this.chatChannel);
   }
 
-  private onPanelResize(phase: 'start' | 'move' | 'end', screenX: number): void {
+  private onPanelResize(phase: ResizePhase, screenX: number): void {
     const stop = () => {
       if (!this.resize) return;
       clearInterval(this.resize.poll);
@@ -307,34 +348,32 @@ export class Controller {
     if (this.model.deleteGroup(groupId)) this.refresh();
   }
 
-  private onPressure(pressure: Pressure, sample: ResourceSample): void {
+  private onPressure(pressure: Pressure): void {
     if (!this.settings.autoDegrade) return;
+    const now = Date.now();
     const order = this.model.orderedChannels();
     if (pressure === 'high') {
-      if (Date.now() - this.lastDegradeAt < DEGRADE_COOLDOWN_MS) return;
-      this.lastDegradeAt = Date.now();
+      if (now - this.lastDegradeAt < DEGRADE_COOLDOWN_MS) return;
+      this.lastDegradeAt = this.lastRecoverAt = now;
       if (this.qualityPenalty < MAX_QUALITY_PENALTY) {
         this.qualityPenalty++;
-        console.info('[resources] 화질 낮춤 →', this.qualityPenalty, sample);
         this.schedulePush();
       } else {
         const main = this.model.focusedMain();
-        if (this.streams.sleepOne(new Set(main ? [main] : []), order)) console.info('[resources] 휴면 1개', sample);
+        this.streams.sleepOne(new Set(main ? [main] : []), order);
       }
-      this.lastRecoverAt = Date.now();
       return;
     }
-    if (pressure !== 'low' || Date.now() - this.lastRecoverAt < RECOVER_INTERVAL_MS) return;
+    if (pressure !== 'low' || now - this.lastRecoverAt < RECOVER_INTERVAL_MS) return;
     if (this.streams.sleepingCount() > 0) {
-      if (this.streams.wakeOne(order)) console.info('[resources] 깨움 1개', sample);
+      this.streams.wakeOne(order);
     } else if (this.qualityPenalty > 0) {
       this.qualityPenalty--;
-      console.info('[resources] 화질 되돌림 →', this.qualityPenalty, sample);
       this.schedulePush();
     } else {
       return;
     }
-    this.lastRecoverAt = Date.now();
+    this.lastRecoverAt = now;
   }
 
   private refresh(): void {
@@ -355,6 +394,7 @@ export class Controller {
       this.chat.show(this.chatChannel);
     }
     this.chat.setVisible(chat !== null);
+    this.settingsOverlay.layout();
     const ids = this.model.orderedChannels();
     const rects = this.model.layout === 'focus' ? focusLayout(ids.length, this.area) : gridLayout(ids.length, this.area);
     this.streams.layout(ids, rects);
@@ -371,15 +411,14 @@ export class Controller {
     const stateJson = JSON.stringify(state);
     if (stateJson !== this.lastStateJson) {
       this.lastStateJson = stateJson;
-      for (const view of [this.main.toolbar, this.main.panel]) {
-        view.webContents.send(IPC.state, state);
-      }
-      if (this.settingsWc && !this.settingsWc.isDestroyed()) this.settingsWc.send(IPC.state, state);
+      for (const view of this.uiViews()) view.webContents.send(IPC.state, state);
+      const settingsWc = this.settingsOverlay.webContents;
+      if (settingsWc && !settingsWc.isDestroyed()) settingsWc.send(IPC.state, state);
     }
     this.main.grid.webContents.send(IPC.tiles, this.tilesPayload());
   }
 
-  tilesPayload(): TilesPayload {
+  tilesPayload(): Tile[] {
     return this.streams.tiles(this.model.orderedChannels(), {
       origin: this.area,
       mainChannel: this.model.focusedMain(),
@@ -391,7 +430,7 @@ export class Controller {
   }
 
   private schedulePush(): void {
-    this.pushTimer ??= setTimeout(() => this.pushState(), 100);
+    this.pushTimer ??= setTimeout(() => this.pushState(), PUSH_DELAY_MS);
   }
 
   private notify(message: string): void {

@@ -1,69 +1,72 @@
 import { ipcMain } from 'electron';
 import { IPC, type UiCommand } from '../shared/ipc';
-import type { LayoutMode, StreamAction, ViewScope } from '../shared/types';
+import {
+  includes,
+  LAYOUT_MODES,
+  PANEL_TABS,
+  RESIZE_PHASES,
+  STREAM_ACTIONS,
+  WINDOW_ACTIONS,
+  type ViewScope,
+} from '../shared/types';
 import { isChannelId } from '../core/channel';
-import type { Controller } from './controller';
 import { sanitizeSettings } from '../core/settings';
+import type { Controller } from './controller';
 
-const LAYOUTS: readonly LayoutMode[] = ['grid', 'focus'];
-const STREAM_ACTIONS: readonly StreamAction[] = ['mute', 'unmute', 'promote', 'reload', 'remove', 'wake', 'menu'];
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+const isChannel = (v: unknown): v is string => typeof v === 'string' && isChannelId(v);
 
 function isScope(v: unknown): v is ViewScope {
-  if (typeof v !== 'object' || v === null) return false;
-  const s = v as Record<string, unknown>;
-  if (s.kind === 'all') return true;
+  if (!isObj(v)) return false;
+  if (v.kind === 'all') return true;
   return (
-    s.kind === 'groups' &&
-    Array.isArray(s.groupIds) &&
-    s.groupIds.length > 0 &&
-    s.groupIds.every((id) => typeof id === 'string')
+    v.kind === 'groups' &&
+    Array.isArray(v.groupIds) &&
+    v.groupIds.length > 0 &&
+    v.groupIds.every((id) => typeof id === 'string')
   );
 }
 
-function parseCommand(v: unknown): UiCommand | null {
-  if (typeof v !== 'object' || v === null) return null;
-  const c = v as Record<string, unknown>;
+function parseCommand(c: unknown): UiCommand | null {
+  if (!isObj(c)) return null;
   switch (c.type) {
     case 'add-channel':
-      return typeof c.input === 'string' ? { type: 'add-channel', input: c.input } : null;
+      return typeof c.input === 'string' ? { type: c.type, input: c.input } : null;
     case 'select-scope':
-      return isScope(c.scope) ? { type: 'select-scope', scope: c.scope } : null;
+      return isScope(c.scope) ? { type: c.type, scope: c.scope } : null;
     case 'set-layout':
-      return LAYOUTS.includes(c.layout as LayoutMode)
-        ? { type: 'set-layout', layout: c.layout as LayoutMode }
-        : null;
+      return includes(LAYOUT_MODES, c.layout) ? { type: c.type, layout: c.layout } : null;
     case 'stream':
-      return STREAM_ACTIONS.includes(c.action as StreamAction) && typeof c.channelId === 'string' && isChannelId(c.channelId)
-        ? { type: 'stream', action: c.action as StreamAction, channelId: c.channelId }
+      return includes(STREAM_ACTIONS, c.action) && isChannel(c.channelId)
+        ? { type: c.type, action: c.action, channelId: c.channelId }
         : null;
     case 'player-problem':
-      return typeof c.channelId === 'string' && isChannelId(c.channelId)
-        ? { type: 'player-problem', channelId: c.channelId }
-        : null;
+      return isChannel(c.channelId) ? { type: c.type, channelId: c.channelId } : null;
     case 'panel-tab':
-      return c.tab === 'list' || c.tab === 'chat' ? { type: 'panel-tab', tab: c.tab } : null;
+      return includes(PANEL_TABS, c.tab) ? { type: c.type, tab: c.tab } : null;
     case 'select-chat':
-      return typeof c.channelId === 'string' && isChannelId(c.channelId)
-        ? { type: 'select-chat', channelId: c.channelId, open: c.open === true }
-        : null;
+      return isChannel(c.channelId) ? { type: c.type, channelId: c.channelId, open: c.open === true } : null;
     case 'set-settings':
-      return { type: 'set-settings', settings: sanitizeSettings(c.settings) };
+      return { type: c.type, settings: sanitizeSettings(c.settings) };
     case 'panel-resize':
-      return (c.phase === 'start' || c.phase === 'move' || c.phase === 'end') && Number.isFinite(c.screenX)
-        ? { type: 'panel-resize', phase: c.phase, screenX: c.screenX as number }
+      return includes(RESIZE_PHASES, c.phase) && typeof c.screenX === 'number' && Number.isFinite(c.screenX)
+        ? { type: c.type, phase: c.phase, screenX: c.screenX }
         : null;
     case 'group-menu':
-      return typeof c.groupId === 'string' ? { type: 'group-menu', groupId: c.groupId } : null;
+      return typeof c.groupId === 'string' ? { type: c.type, groupId: c.groupId } : null;
     case 'rename-group':
       return typeof c.groupId === 'string' && typeof c.name === 'string'
-        ? { type: 'rename-group', groupId: c.groupId, name: c.name }
+        ? { type: c.type, groupId: c.groupId, name: c.name }
         : null;
+    case 'window':
+      return includes(WINDOW_ACTIONS, c.action) ? { type: c.type, action: c.action } : null;
     case 'toggle-panel':
     case 'panel-reset-width':
     case 'new-group':
     case 'login':
     case 'logout':
     case 'open-settings':
+    case 'close-settings':
       return { type: c.type };
     default:
       return null;
