@@ -1,6 +1,7 @@
-import { GROUP_NAME_MAX, type Group, type LayoutMode, type ViewScope } from '../shared/types';
+import { GROUP_NAME_MAX, type AccountFeed, type Group, type LayoutMode, type ViewScope } from '../shared/types';
 
 export interface GroupsSnapshot {
+  recent: string[];
   groups: Group[];
   scope: ViewScope;
   layout: LayoutMode;
@@ -10,13 +11,16 @@ export interface GroupsSnapshot {
 const newId = () => 'g-' + crypto.randomUUID().slice(0, 8);
 
 export class GroupsModel {
-  groups: Group[] = [{ id: 'default', name: '기본', channelIds: [] }];
-  scope: ViewScope = { kind: 'all' };
+  recent: string[] = [];
+  groups: Group[] = [];
+  scope: ViewScope = { kind: 'recent' };
   layout: LayoutMode = 'grid';
   mainChannel: string | null = null;
+  private feeds: Record<AccountFeed, string[]> = { following: [], subscribed: [] };
 
   snapshot(): GroupsSnapshot {
     return {
+      recent: [...this.recent],
       groups: this.groups.map((g) => ({ ...g, channelIds: [...g.channelIds] })),
       scope: this.scope,
       layout: this.layout,
@@ -25,20 +29,43 @@ export class GroupsModel {
   }
 
   restore(s: Partial<GroupsSnapshot>): void {
-    if (s.groups?.length) this.groups = s.groups;
+    if (s.recent) this.recent = [...s.recent];
+    if (s.groups) this.groups = s.groups;
     this.layout = s.layout ?? 'grid';
     this.mainChannel = s.mainChannel ?? null;
-    this.setScope(s.scope ?? { kind: 'all' });
+    this.setScope(s.scope ?? { kind: 'recent' });
   }
 
-  private selected(): Group[] {
+  private selectedGroups(): Group[] {
     const scope = this.scope;
-    if (scope.kind === 'all') return this.groups;
-    return this.groups.filter((g) => scope.groupIds.includes(g.id));
+    return scope.kind === 'groups' ? this.groups.filter((g) => scope.groupIds.includes(g.id)) : [];
   }
 
   visibleChannels(): string[] {
-    return [...new Set(this.selected().flatMap((g) => g.channelIds))];
+    switch (this.scope.kind) {
+      case 'recent':
+        return [...this.recent];
+      case 'following':
+      case 'subscribed':
+        return [...this.feeds[this.scope.kind]];
+      case 'groups':
+        return [...new Set(this.selectedGroups().flatMap((g) => g.channelIds))];
+    }
+  }
+
+  canRemove(): boolean {
+    return this.scope.kind === 'recent' || this.scope.kind === 'groups';
+  }
+
+  setFeed(feed: AccountFeed, channelIds: string[]): boolean {
+    const prev = this.feeds[feed];
+    const next = new Set(channelIds);
+    const kept = prev.filter((id) => next.has(id));
+    const keptSet = new Set(kept);
+    const merged = [...kept, ...channelIds.filter((id) => !keptSet.has(id))];
+    if (merged.length === prev.length && merged.every((id, i) => id === prev[i])) return false;
+    this.feeds[feed] = merged;
+    return this.scope.kind === feed;
   }
 
   orderedChannels(): string[] {
@@ -57,25 +84,37 @@ export class GroupsModel {
   }
 
   addChannel(channelId: string): 'added' | 'duplicate' {
-    const target = this.selected()[0] ?? this.groups[0];
-    if (target.channelIds.includes(channelId)) return 'duplicate';
-    target.channelIds.push(channelId);
+    const group = this.selectedGroups()[0];
+    if (group) {
+      if (group.channelIds.includes(channelId)) return 'duplicate';
+      group.channelIds.push(channelId);
+      if (!this.recent.includes(channelId)) this.recent.unshift(channelId);
+      return 'added';
+    }
+    const wasFeed = this.scope.kind !== 'recent';
+    this.scope = { kind: 'recent' };
+    if (this.recent.includes(channelId)) return wasFeed ? 'added' : 'duplicate';
+    this.recent.unshift(channelId);
     return 'added';
   }
 
   removeChannel(channelId: string): void {
-    for (const g of this.selected()) {
+    if (this.scope.kind === 'recent') {
+      this.recent = this.recent.filter((id) => id !== channelId);
+      return;
+    }
+    for (const g of this.selectedGroups()) {
       g.channelIds = g.channelIds.filter((id) => id !== channelId);
     }
   }
 
   setScope(scope: ViewScope): void {
-    if (scope.kind === 'all') {
-      this.scope = scope;
+    if (scope.kind !== 'groups') {
+      this.scope = { kind: scope.kind };
       return;
     }
     const ids = scope.groupIds.filter((id) => this.groups.some((g) => g.id === id));
-    this.scope = ids.length ? { kind: 'groups', groupIds: ids } : { kind: 'all' };
+    this.scope = ids.length ? { kind: 'groups', groupIds: ids } : { kind: 'recent' };
   }
 
   createGroup(): Group {
@@ -98,7 +137,6 @@ export class GroupsModel {
   }
 
   deleteGroup(groupId: string): boolean {
-    if (this.groups.length <= 1) return false;
     const before = this.groups.length;
     this.groups = this.groups.filter((g) => g.id !== groupId);
     this.setScope(this.scope);
@@ -119,7 +157,7 @@ export class GroupsModel {
 }
 
 export function toggleScope(scope: ViewScope, groupId: string): ViewScope {
-  if (scope.kind === 'all') return { kind: 'groups', groupIds: [groupId] };
+  if (scope.kind !== 'groups') return { kind: 'groups', groupIds: [groupId] };
   const ids = scope.groupIds.includes(groupId) ? scope.groupIds.filter((id) => id !== groupId) : [...scope.groupIds, groupId];
-  return ids.length ? { kind: 'groups', groupIds: ids } : { kind: 'all' };
+  return ids.length ? { kind: 'groups', groupIds: ids } : { kind: 'recent' };
 }

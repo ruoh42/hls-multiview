@@ -11,6 +11,7 @@ const hostOf = (url: string) => URL.parse(url)?.hostname ?? '';
 
 export class Auth {
   loggedIn = false;
+  readonly ready: Promise<void>;
   private window: BrowserWindow | null = null;
   private checkTimer: NodeJS.Timeout | null = null;
   private readonly ses = session.fromPartition(CHZZK_PARTITION);
@@ -19,7 +20,7 @@ export class Auth {
     this.ses.cookies.on('changed', (_e, cookie) => {
       if (cookie.name === LOGIN_COOKIE) this.scheduleCheck();
     });
-    void this.check();
+    this.ready = this.check().catch(() => {});
   }
 
   openLoginWindow(parent: BaseWindow): void {

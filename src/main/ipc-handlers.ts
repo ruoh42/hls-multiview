@@ -1,6 +1,7 @@
 import { ipcMain } from 'electron';
 import { IPC, type UiCommand } from '../shared/ipc';
 import {
+  FIXED_SCOPES,
   includes,
   LAYOUT_MODES,
   PANEL_TABS,
@@ -18,7 +19,7 @@ const isChannel = (v: unknown): v is string => typeof v === 'string' && isChanne
 
 function isScope(v: unknown): v is ViewScope {
   if (!isObj(v)) return false;
-  if (v.kind === 'all') return true;
+  if (includes(FIXED_SCOPES, v.kind)) return true;
   return (
     v.kind === 'groups' &&
     Array.isArray(v.groupIds) &&

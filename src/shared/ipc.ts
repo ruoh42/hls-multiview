@@ -1,4 +1,6 @@
 import type {
+  AccountFeed,
+  FeedStatus,
   Group,
   LayoutMode,
   PanelTab,
@@ -32,6 +34,8 @@ export interface UiState {
   chatChannel: string | null;
   settings: Settings;
   maximized: boolean;
+  canRemove: boolean;
+  feedStatus: Record<AccountFeed, FeedStatus>;
 }
 
 export type UiCommand =

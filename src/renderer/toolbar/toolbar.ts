@@ -1,5 +1,5 @@
 import type { UiState } from '../../shared/ipc';
-import { GROUP_NAME_MAX, WINDOW_ACTIONS, includes } from '../../shared/types';
+import { ACCOUNT_FEEDS, GROUP_NAME_MAX, WINDOW_ACTIONS, includes, type FixedScope } from '../../shared/types';
 import { toggleScope } from '../../core/groups';
 import { api } from '../common/api';
 
@@ -18,6 +18,12 @@ const MAXIMIZE_ICON = '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5"
 const RESTORE_ICON =
   '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="2.5" width="7" height="7" /><path d="M2.5 2.5v-2h7v7h-2" /></svg>';
 
+const FIXED_TABS: { kind: FixedScope; label: string; title: string }[] = [
+  { kind: 'recent', label: '최근', title: '직접 추가한 방송' },
+  { kind: 'following', label: '팔로잉', title: '방송 중인 팔로잉 채널' },
+  { kind: 'subscribed', label: '구독', title: '구독 중인 채널' },
+];
+
 document.documentElement.dataset.platform = api.platform;
 
 let current: UiState | null = null;
@@ -35,8 +41,19 @@ function tabButton(label: string, pressed: boolean, onClick: (e: MouseEvent) => 
 
 function renderTabs(state: UiState) {
   const { scope } = state;
+  const divider = document.createElement('span');
+  divider.className = 'tab-divider';
   tabs.replaceChildren(
-    tabButton('전체', scope.kind === 'all', () => api.send({ type: 'select-scope', scope: { kind: 'all' } })),
+    ...FIXED_TABS.map(({ kind, label, title }) => {
+      const locked = includes(ACCOUNT_FEEDS, kind) && !state.loggedIn;
+      const btn = tabButton(label, scope.kind === kind, () => {
+        if (!locked) api.send({ type: 'select-scope', scope: { kind } });
+      });
+      btn.title = locked ? `${title} · 로그인 후 사용할 수 있습니다` : title;
+      if (locked) btn.setAttribute('aria-disabled', 'true');
+      return btn;
+    }),
+    divider,
     ...state.groups.map((g) => {
       const btn = tabButton(g.name, scope.kind === 'groups' && scope.groupIds.includes(g.id), (e) =>
         api.send({ type: 'select-scope', scope: e.metaKey || e.ctrlKey ? toggleScope(scope, g.id) : { kind: 'groups', groupIds: [g.id] } }),

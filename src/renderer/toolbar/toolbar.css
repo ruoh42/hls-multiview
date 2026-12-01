@@ -93,6 +93,23 @@ button.icon {
   background: var(--accent);
 }
 
+.tabs button[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tabs button[aria-disabled='true']:hover {
+  background: none;
+  color: var(--text-dim);
+}
+
+.tab-divider {
+  flex: none;
+  width: 1px;
+  margin: 5px 3px;
+  background: var(--border);
+}
+
 .tabs .group-name-input {
   flex: none;
   height: 24px;

@@ -4,9 +4,10 @@ import path from 'node:path';
 import { isChannelId } from '../core/channel';
 import type { GroupsSnapshot } from '../core/groups';
 import { sanitizeSettings } from '../core/settings';
-import { GROUP_NAME_MAX, type Group, type PanelTab, type Settings, type ViewScope } from '../shared/types';
+import { FIXED_SCOPES, GROUP_NAME_MAX, includes, type Group, type PanelTab, type Settings, type ViewScope } from '../shared/types';
 
-const STATE_VERSION = 1;
+const STATE_VERSION = 2;
+const V1_DEFAULT_GROUP = 'default';
 const SAVE_DELAY_MS = 500;
 
 export interface WindowState {
@@ -60,7 +61,8 @@ function parseScope(v: unknown): ViewScope {
     const ids = v.groupIds.filter((id): id is string => typeof id === 'string');
     if (ids.length) return { kind: 'groups', groupIds: ids };
   }
-  return { kind: 'all' };
+  if (isObj(v) && includes(FIXED_SCOPES, v.kind)) return { kind: v.kind };
+  return { kind: 'recent' };
 }
 
 function parseWindow(v: unknown): WindowState | null {
@@ -76,10 +78,17 @@ export function loadState(): LoadedState {
   } catch {
     return {};
   }
-  if (!isObj(raw) || raw.version !== STATE_VERSION) return {};
+  if (!isObj(raw) || (raw.version !== STATE_VERSION && raw.version !== 1)) return {};
   const panel = isObj(raw.panel) ? raw.panel : {};
+  let groups = parseGroups(raw.groups);
+  let recent = parseChannelList(raw.recent);
+  if (raw.version === 1) {
+    recent = [...new Set(groups.flatMap((g) => g.channelIds))];
+    groups = groups.filter((g) => g.id !== V1_DEFAULT_GROUP);
+  }
   return {
-    groups: parseGroups(raw.groups),
+    recent,
+    groups,
     scope: parseScope(raw.scope),
     layout: raw.layout === 'focus' ? 'focus' : 'grid',
     mainChannel: channelOrNull(raw.mainChannel),

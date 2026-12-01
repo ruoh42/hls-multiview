@@ -1,6 +1,7 @@
 import type { UiState } from '../../shared/ipc';
 import { includes, PANEL_TABS, type StreamAction, type StreamInfo, type StreamStatus } from '../../shared/types';
 import { api } from '../common/api';
+import { emptyMessage } from '../common/empty';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const list = $<HTMLUListElement>('stream-list');
@@ -86,7 +87,7 @@ function soundButton(s: StreamInfo, onClick: () => void): HTMLButtonElement {
 const send = (action: StreamAction, channelId: string) => () => api.send({ type: 'stream', action, channelId });
 const openChat = (channelId: string) => () => api.send({ type: 'select-chat', channelId, open: true });
 
-function row(s: StreamInfo): HTMLLIElement {
+function row(s: StreamInfo, canRemove: boolean): HTMLLIElement {
   const li = document.createElement('li');
   li.className = 'stream' + (s.isMain ? ' is-main' : '');
 
@@ -100,8 +101,8 @@ function row(s: StreamInfo): HTMLLIElement {
     soundButton(s, send(s.muted ? 'unmute' : 'mute', s.channelId)),
     main,
     iconButton(ICON.reload, '새로고침', send('reload', s.channelId)),
-    close,
   );
+  if (canRemove) actions.append(close);
 
   li.append(streamText(s), actions);
   li.title = '클릭하면 이 방송의 채팅을 엽니다';
@@ -118,8 +119,9 @@ function render(state: UiState) {
   for (const btn of tabButtons) btn.setAttribute('aria-selected', String(btn.dataset.tab === state.panelTab));
   audioFollow.checked = state.settings.audioFollowsChat;
 
-  list.replaceChildren(...state.streams.map(row));
+  list.replaceChildren(...state.streams.map((s) => row(s, state.canRemove)));
   empty.hidden = state.streams.length > 0;
+  empty.textContent = emptyMessage(state);
 
   chatTabs.replaceChildren(...state.streams.map((s) => chatTab(s, s.channelId === state.chatChannel, openChat(s.channelId))));
   chatTabs.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });

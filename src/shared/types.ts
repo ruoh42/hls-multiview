@@ -44,7 +44,14 @@ export interface Group {
   channelIds: string[];
 }
 
-export type ViewScope = { kind: 'all' } | { kind: 'groups'; groupIds: string[] };
+export const FIXED_SCOPES = ['recent', 'following', 'subscribed'] as const;
+export type FixedScope = (typeof FIXED_SCOPES)[number];
+export type AccountFeed = Exclude<FixedScope, 'recent'>;
+export const ACCOUNT_FEEDS: readonly AccountFeed[] = ['following', 'subscribed'];
+
+export type ViewScope = { kind: FixedScope } | { kind: 'groups'; groupIds: string[] };
+
+export type FeedStatus = 'idle' | 'loading' | 'ready' | 'error';
 
 export type StreamStatus = 'loading' | 'live' | 'offline' | 'restricted' | 'error' | 'sleeping';
 

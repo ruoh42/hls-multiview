@@ -1,7 +1,9 @@
 import { dialog, Menu, nativeTheme, screen, type MenuItemConstructorOptions } from 'electron';
 import { IPC, type UiCommand, type UiState } from '../shared/ipc';
 import {
+  ACCOUNT_FEEDS,
   DEFAULT_SETTINGS,
+  includes,
   type PanelTab,
   type ResizePhase,
   type Settings,
@@ -9,6 +11,7 @@ import {
   type Tile,
   type WindowAction,
 } from '../shared/types';
+import { AccountFeeds } from '../core/account';
 import { parseChannelInput } from '../core/channel';
 import { GroupsModel } from '../core/groups';
 import { focusLayout, gridLayout, type Rect } from '../core/layout';
@@ -35,6 +38,7 @@ export class Controller {
   private auth: Auth;
   private monitor: ResourceMonitor;
   private chat: ChatManager;
+  private feeds: AccountFeeds;
   private panelOpen = true;
   private panelTab: PanelTab = 'list';
   private panelWidth = PANEL_DEFAULT_WIDTH;
@@ -59,11 +63,23 @@ export class Controller {
     this.chat = new ChatManager(main.win);
     this.chat.setKeepAlive(this.settings.chatKeepAlive);
     this.settingsOverlay = new SettingsOverlay(main.win);
+    this.feeds = new AccountFeeds(
+      fetchLiveJson,
+      (feed, ids) => {
+        if (this.model.setFeed(feed, ids)) this.refresh();
+      },
+      () => this.schedulePush(),
+    );
     this.auth = new Auth((loggedIn, persistent) => {
       if (loggedIn && !persistent) this.notify("재시작 시 로그아웃됩니다 · '로그인 상태 유지'를 체크하세요");
+      this.feeds.setLoggedIn(loggedIn);
       this.streams.refreshAll();
       this.chat.reloadAll();
+      if (!loggedIn) this.leaveAccountFeed();
       this.pushState();
+    });
+    void this.auth.ready.then(() => {
+      if (!this.auth.loggedIn) this.leaveAccountFeed();
     });
     this.monitor = new ResourceMonitor((pressure) => this.onPressure(pressure));
     main.win.on('close', () => {
@@ -79,6 +95,7 @@ export class Controller {
       nativeTheme.off('updated', onThemeUpdated);
       this.monitor.stop();
       this.streams.stop();
+      this.feeds.stop();
     });
     main.win.on('resize', () => {
       this.relayout();
@@ -135,6 +152,8 @@ export class Controller {
       chatChannel: this.chatChannel,
       settings: this.settings,
       maximized: this.main.win.isMaximized(),
+      canRemove: this.model.canRemove(),
+      feedStatus: { ...this.feeds.status },
     };
   }
 
@@ -146,9 +165,13 @@ export class Controller {
         if (this.model.addChannel(channelId) === 'duplicate') return this.notify('이미 추가된 채널입니다');
         return this.refresh();
       }
-      case 'select-scope':
+      case 'select-scope': {
+        const feed = includes(ACCOUNT_FEEDS, cmd.scope.kind) ? cmd.scope.kind : null;
+        if (feed && !this.auth.loggedIn) return;
         this.model.setScope(cmd.scope);
+        if (feed) this.feeds.refreshIfStale(feed);
         return this.refresh();
+      }
       case 'set-layout':
         this.model.layout = cmd.layout;
         return this.refresh();
@@ -196,6 +219,12 @@ export class Controller {
       case 'window':
         return this.windowAction(cmd.action);
     }
+  }
+
+  private leaveAccountFeed(): void {
+    if (!includes(ACCOUNT_FEEDS, this.model.scope.kind)) return;
+    this.model.setScope({ kind: 'recent' });
+    this.refresh();
   }
 
   private windowAction(action: WindowAction): void {
@@ -290,6 +319,7 @@ export class Controller {
         this.refresh();
         return this.streams.wake(channelId);
       case 'remove':
+        if (!this.model.canRemove()) return;
         this.model.removeChannel(channelId);
         return this.refresh();
       case 'menu':
@@ -298,7 +328,7 @@ export class Controller {
   }
 
   private showMenu(channelId: string): void {
-    const groupItems: MenuItemConstructorOptions[] = this.model.groups.map((g) => ({
+    const groupItems: MenuItemConstructorOptions[] = this.model.groups.length ? this.model.groups.map((g) => ({
       label: g.name,
       type: 'checkbox',
       checked: g.channelIds.includes(channelId),
@@ -306,15 +336,17 @@ export class Controller {
         this.model.setMembership(channelId, g.id, item.checked);
         this.refresh();
       },
-    }));
+    })) : [{ label: '그룹이 없습니다 · 툴바의 +로 만드세요', enabled: false }];
+    const closeItems: MenuItemConstructorOptions[] = this.model.canRemove()
+      ? [{ type: 'separator' }, { label: '방송 닫기', click: () => this.streamAction('remove', channelId) }]
+      : [];
     Menu.buildFromTemplate([
       { label: '메인으로 크게 보기', click: () => this.streamAction('promote', channelId) },
       { label: '채팅 보기', click: () => this.selectChat(channelId, true) },
       { label: '새로고침', click: () => this.streamAction('reload', channelId) },
       { type: 'separator' },
       { label: '그룹', submenu: groupItems },
-      { type: 'separator' },
-      { label: '방송 닫기', click: () => this.streamAction('remove', channelId) },
+      ...closeItems,
     ]).popup({ window: this.main.win });
   }
 
@@ -323,11 +355,7 @@ export class Controller {
     if (!group) return;
     Menu.buildFromTemplate([
       { label: '이름 변경', click: () => this.main.toolbar.webContents.send(IPC.editGroup, groupId) },
-      {
-        label: '그룹 삭제',
-        enabled: this.model.groups.length > 1,
-        click: () => void this.confirmDeleteGroup(groupId),
-      },
+      { label: '그룹 삭제', click: () => void this.confirmDeleteGroup(groupId) },
     ]).popup({ window: this.main.win });
   }
 
@@ -341,7 +369,7 @@ export class Controller {
         defaultId: 1,
         cancelId: 1,
         message: `'${group.name}' 그룹을 삭제할까요?`,
-        detail: `방송 ${group.channelIds.length}개가 이 그룹에서 빠집니다. 다른 그룹에도 들어 있는 방송은 그대로 남습니다.`,
+        detail: `방송 ${group.channelIds.length}개가 이 그룹에서 빠집니다. 최근이나 다른 그룹에 있는 방송은 그대로 남습니다.`,
       });
       if (response !== 0) return;
     }
