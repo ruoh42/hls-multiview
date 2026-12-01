@@ -29,7 +29,7 @@ const MESSAGE: Partial<Record<StreamStatus, string>> = {
   offline: '방송 중이 아닙니다',
   restricted: '시청할 수 없는 방송입니다 (로그인 · 성인 인증 필요)',
   error: '방송 정보를 가져오지 못했습니다',
-  sleeping: '클릭하면 다시 재생',
+  sleeping: '클릭하여 다시 재생',
 };
 
 const HLS_CONFIG = {

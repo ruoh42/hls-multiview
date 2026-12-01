@@ -336,13 +336,13 @@ export class Controller {
         this.model.setMembership(channelId, g.id, item.checked);
         this.refresh();
       },
-    })) : [{ label: '그룹이 없습니다 · 툴바의 +로 만드세요', enabled: false }];
+    })) : [{ label: '그룹이 없습니다. +를 눌러 생성하세요.', enabled: false }];
     const closeItems: MenuItemConstructorOptions[] = this.model.canRemove()
       ? [{ type: 'separator' }, { label: '방송 닫기', click: () => this.streamAction('remove', channelId) }]
       : [];
     Menu.buildFromTemplate([
-      { label: '메인으로 크게 보기', click: () => this.streamAction('promote', channelId) },
-      { label: '채팅 보기', click: () => this.selectChat(channelId, true) },
+      { label: '크게 보기', click: () => this.streamAction('promote', channelId) },
+      { label: '채팅창 열기', click: () => this.selectChat(channelId, true) },
       { label: '새로고침', click: () => this.streamAction('reload', channelId) },
       { type: 'separator' },
       { label: '그룹', submenu: groupItems },

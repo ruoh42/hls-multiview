@@ -19,8 +19,8 @@ const RESTORE_ICON =
   '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="2.5" width="7" height="7" /><path d="M2.5 2.5v-2h7v7h-2" /></svg>';
 
 const FIXED_TABS: { kind: FixedScope; label: string; title: string }[] = [
-  { kind: 'recent', label: '최근', title: '직접 추가한 방송' },
-  { kind: 'following', label: '팔로잉', title: '방송 중인 팔로잉 채널' },
+  { kind: 'recent', label: '최근', title: '최근 시청한 방송' },
+  { kind: 'following', label: '팔로잉', title: '팔로잉 채널' },
   { kind: 'subscribed', label: '구독', title: '구독 중인 채널' },
 ];
 

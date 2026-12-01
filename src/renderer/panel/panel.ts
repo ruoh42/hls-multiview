@@ -12,12 +12,12 @@ const handle = $<HTMLDivElement>('resize-handle');
 const tabButtons = [...document.querySelectorAll<HTMLButtonElement>('.panel-tabs button')];
 
 const STATUS_LABEL: Record<StreamStatus, string> = {
-  live: 'LIVE',
+  live: '방송중',
   offline: '오프라인',
   loading: '로딩',
   restricted: '제한',
   error: '오류',
-  sleeping: '휴면',
+  sleeping: '절전',
 };
 
 const svg = (body: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
@@ -91,9 +91,9 @@ function row(s: StreamInfo, canRemove: boolean): HTMLLIElement {
   const li = document.createElement('li');
   li.className = 'stream' + (s.isMain ? ' is-main' : '');
 
-  const main = iconButton(ICON.main, '메인으로 크게 보기', send('promote', s.channelId));
+  const main = iconButton(ICON.main, '크게 보기', send('promote', s.channelId));
   main.setAttribute('aria-pressed', String(s.isMain));
-  const close = iconButton(ICON.close, '방송 닫기', send('remove', s.channelId));
+  const close = iconButton(ICON.close, '닫기', send('remove', s.channelId));
   close.classList.add('danger');
   const actions = document.createElement('div');
   actions.className = 'stream-actions';
@@ -105,7 +105,7 @@ function row(s: StreamInfo, canRemove: boolean): HTMLLIElement {
   if (canRemove) actions.append(close);
 
   li.append(streamText(s), actions);
-  li.title = '클릭하면 이 방송의 채팅을 엽니다';
+  li.title = '채팅창 열기';
   li.addEventListener('click', openChat(s.channelId));
   li.addEventListener('contextmenu', (e) => {
     e.preventDefault();
