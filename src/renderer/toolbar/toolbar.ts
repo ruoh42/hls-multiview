@@ -1,7 +1,6 @@
 import type { UiState } from '../../shared/ipc';
 import { toggleScope } from '../../core/groups';
 import { api } from '../common/api';
-import { tabButton } from '../common/ui';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const tabs = $<HTMLElement>('scope-tabs');
@@ -14,6 +13,15 @@ const settingsBtn = $<HTMLButtonElement>('settings-btn');
 
 let current: UiState | null = null;
 let editingGroupId: string | null = null;
+
+function tabButton(label: string, pressed: boolean, onClick: (e: MouseEvent) => void): HTMLButtonElement {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.textContent = label;
+  btn.setAttribute('aria-pressed', String(pressed));
+  btn.addEventListener('click', onClick);
+  return btn;
+}
 
 function renderTabs(state: UiState) {
   const { scope } = state;

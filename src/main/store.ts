@@ -1,8 +1,12 @@
 import { app } from 'electron';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { isObj, num, parseCommonState, STATE_VERSION, type CommonState, type LoadedCommonState } from '../core/state';
+import { isChannelId } from '../core/channel';
+import type { GroupsSnapshot } from '../core/groups';
+import { sanitizeSettings } from '../core/settings';
+import type { Group, PanelTab, Settings, ViewScope } from '../shared/types';
 
+const STATE_VERSION = 1;
 const SAVE_DELAY_MS = 500;
 
 export interface WindowState {
@@ -13,15 +17,51 @@ export interface WindowState {
   maximized: boolean;
 }
 
-export interface LoadedState extends LoadedCommonState {
-  window?: WindowState | null;
+interface PanelState {
+  open: boolean;
+  width: number;
+  tab: PanelTab;
 }
 
-interface SavedState extends CommonState {
+interface SavedState extends GroupsSnapshot {
   window: WindowState | null;
+  panel: PanelState;
+  chatChannel: string | null;
+  settings: Settings;
+}
+
+export interface LoadedState extends Partial<Omit<SavedState, 'settings'>> {
+  settings?: Partial<Settings>;
 }
 
 const file = () => path.join(app.getPath('userData'), 'state.json');
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
+const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const channelOrNull = (v: unknown) => (typeof v === 'string' && isChannelId(v) ? v : null);
+
+function parseGroups(v: unknown): Group[] {
+  if (!Array.isArray(v)) return [];
+  const seen = new Set<string>();
+  const groups: Group[] = [];
+  for (const g of v) {
+    if (!isObj(g) || typeof g.id !== 'string' || typeof g.name !== 'string' || seen.has(g.id)) continue;
+    seen.add(g.id);
+    const channelIds = Array.isArray(g.channelIds)
+      ? [...new Set(g.channelIds.filter((id): id is string => typeof id === 'string' && isChannelId(id)))]
+      : [];
+    groups.push({ id: g.id, name: g.name.slice(0, 30) || '그룹', channelIds });
+  }
+  return groups;
+}
+
+function parseScope(v: unknown): ViewScope {
+  if (isObj(v) && v.kind === 'groups' && Array.isArray(v.groupIds)) {
+    const ids = v.groupIds.filter((id): id is string => typeof id === 'string');
+    if (ids.length) return { kind: 'groups', groupIds: ids };
+  }
+  return { kind: 'all' };
+}
 
 function parseWindow(v: unknown): WindowState | null {
   if (!isObj(v) || !num(v.x) || !num(v.y) || !num(v.width) || !num(v.height)) return null;
@@ -37,7 +77,21 @@ export function loadState(): LoadedState {
     return {};
   }
   if (!isObj(raw) || raw.version !== STATE_VERSION) return {};
-  return { ...parseCommonState(raw), window: parseWindow(raw.window) };
+  const panel = isObj(raw.panel) ? raw.panel : {};
+  return {
+    groups: parseGroups(raw.groups),
+    scope: parseScope(raw.scope),
+    layout: raw.layout === 'focus' ? 'focus' : 'grid',
+    mainChannel: channelOrNull(raw.mainChannel),
+    window: parseWindow(raw.window),
+    panel: {
+      open: panel.open !== false,
+      width: num(panel.width) ? panel.width : 0,
+      tab: panel.tab === 'chat' ? 'chat' : 'list',
+    },
+    chatChannel: channelOrNull(raw.chatChannel),
+    settings: sanitizeSettings(raw.settings),
+  };
 }
 
 export class StateSaver {

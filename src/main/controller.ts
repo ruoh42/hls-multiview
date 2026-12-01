@@ -39,6 +39,7 @@ export class Controller {
   private lastRecoverAt = 0;
   private lastDegradeAt = 0;
   private pushTimer: NodeJS.Timeout | null = null;
+  private lastStateJson = '';
   private saver = new StateSaver();
 
   constructor(
@@ -367,10 +368,14 @@ export class Controller {
     }
     this.save();
     const state = this.uiState();
-    for (const view of [this.main.toolbar, this.main.panel]) {
-      view.webContents.send(IPC.state, state);
+    const stateJson = JSON.stringify(state);
+    if (stateJson !== this.lastStateJson) {
+      this.lastStateJson = stateJson;
+      for (const view of [this.main.toolbar, this.main.panel]) {
+        view.webContents.send(IPC.state, state);
+      }
+      if (this.settingsWc && !this.settingsWc.isDestroyed()) this.settingsWc.send(IPC.state, state);
     }
-    if (this.settingsWc && !this.settingsWc.isDestroyed()) this.settingsWc.send(IPC.state, state);
     this.main.grid.webContents.send(IPC.tiles, this.tilesPayload());
   }
 

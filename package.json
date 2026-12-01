@@ -11,17 +11,9 @@
     "dev": "npm run build && electron .",
     "dist": "npm run typecheck && npm run build:prod && electron-builder --mac",
     "build:prod": "node scripts/build.mjs --prod",
-    "dist:win": "npm run typecheck && npm run build:prod && electron-builder --win --x64",
-    "build:mobile": "node scripts/build.mjs --mobile --prod",
-    "mobile:sync": "npm run typecheck && npm run build:mobile && cap sync android",
-    "mobile:android": "npm run mobile:sync && cap open android",
-    "apk": "npm run mobile:sync && cd android && ./gradlew assembleDebug"
+    "dist:win": "npm run typecheck && npm run build:prod && electron-builder --win --x64"
   },
   "devDependencies": {
-    "@capacitor/android": "^8.5.3",
-    "@capacitor/cli": "^8.5.3",
-    "@capacitor/core": "^8.5.3",
-    "@capacitor/preferences": "^8.0.1",
     "@types/node": "^26.6.5",
     "electron": "^44.9.0",
     "electron-builder": "^26.15.3",

@@ -2,17 +2,14 @@ import Hls, { type ErrorData } from 'hls.js';
 import type { TilesPayload, UiCommand } from '../../shared/ipc';
 import type { StreamStatus, Tile } from '../../shared/types';
 
-export interface GridOptions {
+interface GridOptions {
   container: HTMLElement;
   empty: HTMLElement;
   send: (cmd: UiCommand) => void;
-  qualityScale?: number;
 }
 
 const TIERS = [144, 360, 480, 720, 1080];
 const LONG_PRESS_MS = 500;
-
-const NATIVE_HLS = !Hls.isSupported() && document.createElement('video').canPlayType('application/vnd.apple.mpegurl') !== '';
 
 function tierFor(tileHeight: number, penalty: number, max: number): number {
   const base = tileHeight < 170 ? 0 : tileHeight < 330 ? 1 : tileHeight < 520 ? 2 : tileHeight < 760 ? 3 : 4;
@@ -38,8 +35,9 @@ const HLS_CONFIG = {
   maxLiveSyncPlaybackRate: 1.5,
 } as const;
 
-const NATIVE_MAX_LAG_S = 4;
-const NATIVE_TARGET_LAG_S = 1.5;
+const setText = (el: HTMLElement, text: string) => {
+  if (el.textContent !== text) el.textContent = text;
+};
 
 const RETRY_BASE_MS = 2000;
 const MAX_NETWORK_RETRIES = 3;
@@ -107,17 +105,19 @@ class TilePlayer {
   update(tile: Tile): void {
     const prev = this.tile as Tile | undefined;
     this.tile = tile;
-    Object.assign(this.el.style, {
-      left: `${tile.x}px`,
-      top: `${tile.y}px`,
-      width: `${tile.width}px`,
-      height: `${tile.height}px`,
-    });
-    this.el.dataset.status = tile.status;
+    if (!prev || prev.x !== tile.x || prev.y !== tile.y || prev.width !== tile.width || prev.height !== tile.height) {
+      Object.assign(this.el.style, {
+        left: `${tile.x}px`,
+        top: `${tile.y}px`,
+        width: `${tile.width}px`,
+        height: `${tile.height}px`,
+      });
+    }
+    if (prev?.status !== tile.status) this.el.dataset.status = tile.status;
     this.el.classList.toggle('is-main', tile.isMain);
     this.el.classList.toggle('selected', tile.selected);
     this.el.classList.toggle('is-tiny', tile.height < 80);
-    this.name.textContent = tile.name ?? '';
+    setText(this.name, tile.name ?? '');
     this.sound.hidden = tile.muted;
 
     const key = tile.status === 'live' && tile.url ? `${tile.url}#${tile.seq}` : '';
@@ -129,7 +129,7 @@ class TilePlayer {
     }
     if (tile.status !== 'sleeping') this.el.style.backgroundImage = '';
 
-    this.message.textContent = tile.status === 'live' ? '' : (MESSAGE[tile.status] ?? '');
+    setText(this.message, tile.status === 'live' ? '' : (MESSAGE[tile.status] ?? ''));
     if (this.video) this.video.muted = tile.muted;
     this.applyQuality();
   }
@@ -143,7 +143,6 @@ class TilePlayer {
   private start(url: string): void {
     const video = document.createElement('video');
     video.muted = this.tile.muted;
-    video.playsInline = true;
     video.autoplay = true;
     this.el.prepend(video);
     this.video = video;
@@ -158,19 +157,6 @@ class TilePlayer {
       this.el.classList.add('buffering');
       this.watchStall();
     });
-
-    if (NATIVE_HLS) {
-      video.addEventListener('error', () => this.video === video && this.report());
-      video.addEventListener('timeupdate', () => {
-        const r = video.seekable;
-        if (r.length === 0) return;
-        const edge = r.end(r.length - 1);
-        if (edge - video.currentTime > NATIVE_MAX_LAG_S) video.currentTime = edge - NATIVE_TARGET_LAG_S;
-      });
-      video.src = url;
-      void video.play().catch(() => {});
-      return;
-    }
 
     const hls = new Hls(HLS_CONFIG);
     this.hls = hls;
@@ -221,7 +207,7 @@ class TilePlayer {
   private applyQuality(initial = false): void {
     const hls = this.hls;
     if (!hls || hls.levels.length === 0) return;
-    const want = tierFor(this.tile.height * (this.opts.qualityScale ?? 1), this.tile.qualityPenalty, this.tile.maxQuality);
+    const want = tierFor(this.tile.height, this.tile.qualityPenalty, this.tile.maxQuality);
     let index = -1;
     hls.levels.forEach((level, i) => {
       if (level.height <= want && (index === -1 || level.height > hls.levels[index].height)) index = i;

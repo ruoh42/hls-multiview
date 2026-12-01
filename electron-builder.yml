@@ -13,6 +13,7 @@ mac:
     - target: dmg
       arch: [arm64, x64]
   category: public.app-category.entertainment
+  identity: "-"
 win:
   target:
     - target: nsis
@@ -20,3 +21,9 @@ win:
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true

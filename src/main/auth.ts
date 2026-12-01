@@ -1,5 +1,5 @@
 import { BrowserWindow, session, type BaseWindow } from 'electron';
-import { CHZZK_PARTITION, isNaverUrl, openExternal } from './session';
+import { CHZZK_PARTITION, restrictToNaver } from './session';
 
 const HOME = 'https://chzzk.naver.com/';
 const LOGIN_URL = `https://nid.naver.com/nidlogin.login?url=${encodeURIComponent(HOME)}`;
@@ -40,17 +40,7 @@ export class Auth {
     win.on('closed', () => (this.window = null));
 
     const wc = win.webContents;
-    wc.on('will-navigate', (e) => {
-      if (!isNaverUrl(e.url)) {
-        e.preventDefault();
-        openExternal(e.url);
-      }
-    });
-    wc.setWindowOpenHandler(({ url }) => {
-      if (isNaverUrl(url)) return { action: 'allow', overrideBrowserWindowOptions: { parent: win, autoHideMenuBar: true } };
-      openExternal(url);
-      return { action: 'deny' };
-    });
+    restrictToNaver(wc, win);
     wc.on('did-navigate', (_e, url) => {
       if (this.loggedIn && new URL(url).hostname === 'chzzk.naver.com') setTimeout(() => win.close(), 800);
     });

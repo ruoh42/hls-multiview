@@ -1,6 +1,6 @@
-import { BrowserWindow, WebContentsView, type BaseWindow } from 'electron';
+import { WebContentsView, type BaseWindow } from 'electron';
 import type { Rect } from '../core/layout';
-import { CHZZK_PARTITION, isNaverUrl, openExternal } from './session';
+import { allowNaverPopups, CHZZK_PARTITION, openExternal } from './session';
 
 const chatUrl = (channelId: string) => `https://chzzk.naver.com/live/${channelId}/chat`;
 
@@ -81,20 +81,7 @@ export class ChatManager {
         openExternal(e.url);
       }
     });
-    wc.setWindowOpenHandler(({ url }) => {
-      if (!isNaverUrl(url)) {
-        openExternal(url);
-        return { action: 'deny' };
-      }
-      return {
-        action: 'allow',
-        overrideBrowserWindowOptions: {
-          parent: this.win as BrowserWindow,
-          autoHideMenuBar: true,
-          webPreferences: { partition: CHZZK_PARTITION, contextIsolation: true, nodeIntegration: false, sandbox: true },
-        },
-      };
-    });
+    allowNaverPopups(wc, this.win);
 
     view.setVisible(false);
     this.win.contentView.addChildView(view);

@@ -1,7 +1,78 @@
 import type { UiState } from '../../shared/ipc';
-import type { StreamAction, StreamInfo } from '../../shared/types';
+import type { StreamAction, StreamInfo, StreamStatus } from '../../shared/types';
 import { api } from '../common/api';
-import { chatTab, ICON, iconButton, soundButton, STATUS_LABEL, streamText } from '../common/ui';
+
+const STATUS_LABEL: Record<StreamStatus, string> = {
+  live: 'LIVE',
+  offline: '오프라인',
+  loading: '로딩',
+  restricted: '제한',
+  error: '오류',
+  sleeping: '휴면',
+};
+
+const svg = (body: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+const ICON = {
+  soundOn: svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>'),
+  soundOff: svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>'),
+  main: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/><path d="M15 12h6"/>'),
+  reload: svg('<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>'),
+  close: svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+};
+
+const displayName = (s: StreamInfo) => s.name ?? s.channelId.slice(0, 8) + '…';
+
+function iconButton(icon: string, label: string, onClick: () => void): HTMLButtonElement {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'icon-btn';
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+  btn.innerHTML = icon;
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    onClick();
+  });
+  return btn;
+}
+
+function streamText(s: StreamInfo): HTMLDivElement {
+  const badge = document.createElement('span');
+  badge.className = 'badge';
+  badge.dataset.status = s.status;
+  badge.textContent = STATUS_LABEL[s.status];
+  const nameText = document.createElement('span');
+  nameText.textContent = displayName(s);
+  const name = document.createElement('div');
+  name.className = 'stream-name';
+  name.append(badge, nameText);
+  const title = document.createElement('div');
+  title.className = 'stream-title';
+  title.textContent = s.title ?? '';
+  title.title = s.title ?? '';
+  const text = document.createElement('div');
+  text.className = 'stream-text';
+  text.append(name, title);
+  return text;
+}
+
+function chatTab(s: StreamInfo, selected: boolean, onClick: () => void): HTMLButtonElement {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.setAttribute('role', 'tab');
+  btn.setAttribute('aria-selected', String(selected));
+  btn.dataset.status = s.status;
+  btn.textContent = displayName(s);
+  btn.title = s.title ?? '';
+  btn.addEventListener('click', onClick);
+  return btn;
+}
+
+function soundButton(s: StreamInfo, onClick: () => void): HTMLButtonElement {
+  const btn = iconButton(s.muted ? ICON.soundOff : ICON.soundOn, s.muted ? '소리 켜기' : '소리 끄기', onClick);
+  btn.setAttribute('aria-pressed', String(!s.muted));
+  return btn;
+}
 
 const list = document.getElementById('stream-list') as HTMLUListElement;
 const empty = document.getElementById('empty') as HTMLParagraphElement;
@@ -26,7 +97,7 @@ function row(s: StreamInfo): HTMLLIElement {
     close,
   );
 
-  li.append(streamText(s, s.status, STATUS_LABEL[s.status]), actions);
+  li.append(streamText(s), actions);
   li.title = '클릭하면 이 방송의 채팅을 엽니다';
   li.addEventListener('click', openChat(s.channelId));
   li.addEventListener('contextmenu', (e) => {
