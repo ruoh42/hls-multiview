@@ -22,16 +22,16 @@
       <form id="form" class="settings">
         <section>
           <h2>화면</h2>
-          <label class="row">
+          <div class="row">
             <span>
-              <strong>테마</strong>
+              <strong id="theme-label">테마</strong>
             </span>
-            <select name="theme">
-              <option value="system">시스템</option>
-              <option value="light">라이트</option>
-              <option value="dark">다크</option>
-            </select>
-          </label>
+            <div class="segmented" role="radiogroup" aria-labelledby="theme-label">
+              <label><input type="radio" name="theme" value="system" />시스템</label>
+              <label><input type="radio" name="theme" value="light" />라이트</label>
+              <label><input type="radio" name="theme" value="dark" />다크</label>
+            </div>
+          </div>
         </section>
 
         <section>
@@ -47,18 +47,18 @@
 
         <section>
           <h2>화질 · 성능</h2>
-          <label class="row">
+          <div class="row">
             <span>
-              <strong>화질</strong>
+              <strong id="maxQuality-label">화질</strong>
             </span>
-            <select name="maxQuality">
-              <option value="0">자동</option>
-              <option value="1080">1080p</option>
-              <option value="720">720p</option>
-              <option value="480">480p</option>
-              <option value="360">360p</option>
-            </select>
-          </label>
+            <div class="segmented" role="radiogroup" aria-labelledby="maxQuality-label">
+              <label><input type="radio" name="maxQuality" value="0" />자동</label>
+              <label><input type="radio" name="maxQuality" value="1080" />1080p</label>
+              <label><input type="radio" name="maxQuality" value="720" />720p</label>
+              <label><input type="radio" name="maxQuality" value="480" />480p</label>
+              <label><input type="radio" name="maxQuality" value="360" />360p</label>
+            </div>
+          </div>
           <label class="row">
             <span>
               <strong>화질 자동 조절</strong>

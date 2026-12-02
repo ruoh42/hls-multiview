@@ -3,13 +3,13 @@ import type { MaxQuality, Settings, ThemeMode } from '../../shared/types';
 import { api } from '../common/api';
 
 const form = document.getElementById('form') as HTMLFormElement;
-const field = <T extends HTMLElement>(name: keyof Settings) => form.elements.namedItem(name) as T;
+const field = <T extends Element | RadioNodeList>(name: keyof Settings) => form.elements.namedItem(name) as T;
 
 const audioFollowsChat = field<HTMLInputElement>('audioFollowsChat');
 const autoDegrade = field<HTMLInputElement>('autoDegrade');
-const maxQuality = field<HTMLSelectElement>('maxQuality');
+const maxQuality = field<RadioNodeList>('maxQuality');
 const chatKeepAlive = field<HTMLInputElement>('chatKeepAlive');
-const theme = field<HTMLSelectElement>('theme');
+const theme = field<RadioNodeList>('theme');
 
 document.documentElement.dataset.platform = api.platform;
 
