@@ -215,6 +215,66 @@ button.icon {
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
 }
 
+.update {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px 0 8px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.update[hidden] {
+  display: none;
+}
+
+.update svg {
+  width: 14px;
+  height: 14px;
+}
+
+.update:disabled {
+  cursor: default;
+}
+
+.update:disabled:hover {
+  background: none;
+  color: var(--text-dim);
+}
+
+.update:enabled,
+.update:enabled:hover {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.update:enabled:hover {
+  opacity: 0.85;
+}
+
+.update .track {
+  opacity: 0.25;
+}
+
+.update .bar {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  transition: stroke-dashoffset 0.3s;
+}
+
+.update .spin {
+  animation: update-spin 0.9s linear infinite;
+}
+
+@keyframes update-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 #panel-btn[aria-pressed='true'] {
   color: var(--text);
 }

@@ -1,4 +1,4 @@
-import type { UiState } from '../../shared/ipc';
+import type { UiState, UpdateStatus } from '../../shared/ipc';
 import { ACCOUNT_FEEDS, GROUP_NAME_MAX, WINDOW_ACTIONS, includes, type FixedScope } from '../../shared/types';
 import { toggleScope } from '../../core/groups';
 import { api } from '../common/api';
@@ -11,12 +11,21 @@ const layoutToggle = $<HTMLElement>('layout-toggle');
 const panelBtn = $<HTMLButtonElement>('panel-btn');
 const loginBtn = $<HTMLButtonElement>('login-btn');
 const settingsBtn = $<HTMLButtonElement>('settings-btn');
+const updateBtn = $<HTMLButtonElement>('update-btn');
 const windowControls = $<HTMLElement>('window-controls');
 const maximizeBtn = windowControls.querySelector<HTMLButtonElement>('[data-win="maximize"]')!;
 
 const MAXIMIZE_ICON = '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" /></svg>';
 const RESTORE_ICON =
   '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="2.5" width="7" height="7" /><path d="M2.5 2.5v-2h7v7h-2" /></svg>';
+
+const RING_ICON =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><circle class="track" cx="8" cy="8" r="6" /><circle class="bar" cx="8" cy="8" r="6" pathLength="100" /></svg>';
+const SPIN_ICON = '<svg class="spin" viewBox="0 0 16 16" aria-hidden="true"><path d="M14 8a6 6 0 1 1-6-6" /></svg>';
+const RESTART_ICON =
+  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8" /><path d="M13.5 2.5v3.3h-3.3" /></svg>';
+const DOWNLOAD_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" /></svg>';
+const CHECK_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" /></svg>';
 
 const FIXED_TABS: { kind: FixedScope; label: string; title: string }[] = [
   { kind: 'recent', label: '최근', title: '최근 시청한 방송' },
@@ -160,6 +169,45 @@ api.onNotice((message) => {
     channelInput.classList.remove('error');
   }, Math.max(2500, message.length * 120));
 });
+
+function updateView(s: UpdateStatus): { icon: string; label: string; title: string } | null {
+  switch (s.phase) {
+    case 'idle':
+      return null;
+    case 'downloading':
+      return { icon: RING_ICON, label: `업데이트 받는 중 ${s.percent}%`, title: `${s.version} 내려받는 중` };
+    case 'available':
+      return { icon: DOWNLOAD_ICON, label: `새 버전 ${s.version}`, title: '설치 파일 내려받기' };
+    case 'ready':
+      return { icon: RESTART_ICON, label: '재시작해서 업데이트', title: `${s.version} 설치 준비 완료 · 누르면 앱이 닫히고 설치 후 다시 열려요` };
+    case 'installing':
+      return { icon: SPIN_ICON, label: '설치 후 곧 다시 열려요', title: `${s.version} 설치 중` };
+    case 'updated':
+      return { icon: CHECK_ICON, label: `${s.version} 업데이트 완료`, title: '새 버전으로 다시 시작했어요' };
+  }
+}
+
+const updateLabel = document.createElement('span');
+let updatePhase: UpdateStatus['phase'] = 'idle';
+
+function renderUpdate(s: UpdateStatus | null) {
+  const view = s && updateView(s);
+  updateBtn.hidden = !view;
+  if (!s || !view) return;
+  if (s.phase !== updatePhase) {
+    updatePhase = s.phase;
+    updateBtn.innerHTML = view.icon;
+    updateBtn.append(updateLabel);
+    updateBtn.disabled = s.phase !== 'ready' && s.phase !== 'available';
+  }
+  updateLabel.textContent = view.label;
+  updateBtn.title = view.title;
+  if (s.phase === 'downloading') updateBtn.querySelector<SVGElement>('.bar')!.style.strokeDashoffset = String(100 - s.percent);
+}
+
+updateBtn.addEventListener('click', () => api.send({ type: 'update-action' }));
+api.onUpdate(renderUpdate);
+void api.getUpdate().then(renderUpdate);
 
 api.onEditGroup((groupId) => requestAnimationFrame(() => startEdit(groupId)));
 
