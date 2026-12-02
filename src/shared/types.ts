@@ -23,7 +23,6 @@ export const CHAT_KEEP_ALIVE_RANGE = { min: 1, max: 10 } as const;
 export const GROUP_NAME_MAX = 30;
 
 export interface Settings {
-  normalizeVolume: boolean;
   autoDegrade: boolean;
   maxQuality: MaxQuality;
   chatKeepAlive: number;
@@ -31,7 +30,6 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  normalizeVolume: false,
   autoDegrade: true,
   maxQuality: 0,
   chatKeepAlive: 3,
@@ -75,7 +73,6 @@ export interface Tile {
   url: string | null;
   seq: number;
   muted: boolean;
-  normalizeVolume: boolean;
   isMain: boolean;
   selected: boolean;
   promoteOnClick: boolean;

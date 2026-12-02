@@ -5,7 +5,6 @@ import { api } from '../common/api';
 const form = document.getElementById('form') as HTMLFormElement;
 const field = <T extends Element | RadioNodeList>(name: keyof Settings) => form.elements.namedItem(name) as T;
 
-const normalizeVolume = field<HTMLInputElement>('normalizeVolume');
 const autoDegrade = field<HTMLInputElement>('autoDegrade');
 const maxQuality = field<RadioNodeList>('maxQuality');
 const chatKeepAlive = field<HTMLInputElement>('chatKeepAlive');
@@ -14,7 +13,6 @@ const theme = field<RadioNodeList>('theme');
 document.documentElement.dataset.platform = api.platform;
 
 function render({ settings }: UiState) {
-  normalizeVolume.checked = settings.normalizeVolume;
   autoDegrade.checked = settings.autoDegrade;
   maxQuality.value = String(settings.maxQuality);
   theme.value = settings.theme;
@@ -25,7 +23,6 @@ form.addEventListener('change', () => {
   api.send({
     type: 'set-settings',
     settings: {
-      normalizeVolume: normalizeVolume.checked,
       autoDegrade: autoDegrade.checked,
       maxQuality: Number(maxQuality.value) as MaxQuality,
       chatKeepAlive: Math.round(Number(chatKeepAlive.value)),

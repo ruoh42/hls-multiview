@@ -458,7 +458,6 @@ export class Controller {
       focusLayout: this.model.layout === 'focus',
       qualityPenalty: this.qualityPenalty,
       maxQuality: this.settings.maxQuality,
-      normalizeVolume: this.settings.normalizeVolume,
     });
   }
 

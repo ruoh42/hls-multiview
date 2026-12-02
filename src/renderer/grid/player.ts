@@ -2,7 +2,6 @@ import Hls, { type ErrorData } from 'hls.js';
 import type { UiCommand } from '../../shared/ipc';
 import type { StreamStatus, Tile } from '../../shared/types';
 import { attachLiveCatchUp, HLS_CONFIG } from './live-sync';
-import { Leveler } from './loudness';
 
 interface GridOptions {
   container: HTMLElement;
@@ -42,7 +41,6 @@ class TilePlayer {
   readonly el = document.createElement('div');
   private video: HTMLVideoElement | null = null;
   private hls: Hls | null = null;
-  private leveler: Leveler | null = null;
   private message = document.createElement('div');
   private name = document.createElement('div');
   private sound = document.createElement('div');
@@ -118,11 +116,6 @@ class TilePlayer {
 
   private start(url: string): void {
     const video = document.createElement('video');
-    try {
-      this.leveler = new Leveler(video);
-    } catch {
-      this.leveler = null;
-    }
     video.autoplay = true;
     this.el.prepend(video);
     this.video = video;
@@ -175,8 +168,6 @@ class TilePlayer {
     clearTimeout(this.stallTimer);
     this.hls?.destroy();
     this.hls = null;
-    this.leveler?.dispose();
-    this.leveler = null;
     if (this.video) {
       this.video.removeAttribute('src');
       this.video.load();
@@ -191,13 +182,7 @@ class TilePlayer {
   private applyAudio(): void {
     const video = this.video;
     if (!video) return;
-    if (this.leveler) {
-      video.muted = false;
-      this.leveler.setMuted(this.tile.muted);
-      this.leveler.setEnabled(this.tile.normalizeVolume);
-    } else {
-      video.muted = this.tile.muted;
-    }
+    video.muted = this.tile.muted;
   }
 
   private applyQuality(initial = false): void {

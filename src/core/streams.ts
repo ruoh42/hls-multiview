@@ -18,7 +18,6 @@ interface TileContext {
   focusLayout: boolean;
   qualityPenalty: number;
   maxQuality: number;
-  normalizeVolume: boolean;
 }
 
 export class StreamManager {
@@ -84,7 +83,6 @@ export class StreamManager {
         url: status === 'live' ? live!.url : null,
         seq: entry.seq,
         muted: channelId !== ctx.audioChannel,
-        normalizeVolume: ctx.normalizeVolume,
         isMain,
         selected: channelId === ctx.chatChannel,
         promoteOnClick: ctx.focusLayout && !isMain,
