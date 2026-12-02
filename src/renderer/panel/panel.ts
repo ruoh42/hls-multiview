@@ -6,7 +6,6 @@ import { emptyMessage } from '../common/empty';
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const list = $<HTMLUListElement>('stream-list');
 const empty = $<HTMLParagraphElement>('empty');
-const audioFollow = $<HTMLInputElement>('audio-follow');
 const chatTabs = $<HTMLElement>('chat-tabs');
 const handle = $<HTMLDivElement>('resize-handle');
 const tabButtons = [...document.querySelectorAll<HTMLButtonElement>('.panel-tabs button')];
@@ -117,7 +116,6 @@ function row(s: StreamInfo, canRemove: boolean): HTMLLIElement {
 function render(state: UiState) {
   document.body.dataset.tab = state.panelTab;
   for (const btn of tabButtons) btn.setAttribute('aria-selected', String(btn.dataset.tab === state.panelTab));
-  audioFollow.checked = state.settings.audioFollowsChat;
 
   list.replaceChildren(...state.streams.map((s) => row(s, state.canRemove)));
   empty.hidden = state.streams.length > 0;
@@ -133,7 +131,6 @@ for (const btn of tabButtons) {
     if (includes(PANEL_TABS, tab)) api.send({ type: 'panel-tab', tab });
   });
 }
-audioFollow.addEventListener('change', () => api.send({ type: 'set-settings', settings: { audioFollowsChat: audioFollow.checked } }));
 
 chatTabs.addEventListener(
   'wheel',
