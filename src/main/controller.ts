@@ -52,6 +52,7 @@ export class Controller {
   private lastDegradeAt = 0;
   private pushTimer: NodeJS.Timeout | null = null;
   private lastStateJson = '';
+  private lastTilesJson = '';
   private saver = new StateSaver();
 
   constructor(
@@ -178,6 +179,7 @@ export class Controller {
       case 'stream':
         return this.streamAction(cmd.action, cmd.channelId);
       case 'player-problem':
+        this.lastTilesJson = '';
         return this.streams.playerProblem(cmd.channelId);
       case 'new-group': {
         const group = this.model.createGroup();
@@ -445,7 +447,12 @@ export class Controller {
       const settingsWc = this.settingsOverlay.webContents;
       if (settingsWc && !settingsWc.isDestroyed()) settingsWc.send(IPC.state, state);
     }
-    this.main.grid.webContents.send(IPC.tiles, this.tilesPayload());
+    const tiles = this.tilesPayload();
+    const tilesJson = JSON.stringify(tiles);
+    if (tilesJson !== this.lastTilesJson) {
+      this.lastTilesJson = tilesJson;
+      this.main.grid.webContents.send(IPC.tiles, tiles);
+    }
   }
 
   tilesPayload(): Tile[] {
