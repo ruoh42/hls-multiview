@@ -1,6 +1,7 @@
 import Hls, { type ErrorData } from 'hls.js';
 import type { UiCommand } from '../../shared/ipc';
 import type { StreamStatus, Tile } from '../../shared/types';
+import { attachLiveCatchUp, HLS_CONFIG } from './live-sync';
 import { Leveler } from './loudness';
 
 interface GridOptions {
@@ -32,16 +33,6 @@ const MESSAGE: Partial<Record<StreamStatus, string>> = {
   error: '방송 정보를 가져오지 못했습니다',
   sleeping: '클릭하여 다시 재생',
 };
-
-const HLS_CONFIG = {
-  enableWorker: false,
-  maxBufferLength: 6,
-  maxMaxBufferLength: 10,
-  backBufferLength: 0,
-  lowLatencyMode: true,
-  liveSyncDurationCount: 2,
-  maxLiveSyncPlaybackRate: 1.5,
-} as const;
 
 const setText = (el: HTMLElement, text: string) => {
   if (el.textContent !== text) el.textContent = text;
@@ -150,6 +141,7 @@ class TilePlayer {
 
     const hls = new Hls(HLS_CONFIG);
     this.hls = hls;
+    attachLiveCatchUp(hls, video);
     hls.on(Hls.Events.MANIFEST_PARSED, () => {
       this.applyQuality(true);
       void video.play().catch(() => {});
