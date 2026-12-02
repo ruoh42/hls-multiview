@@ -1,7 +1,7 @@
 {
   "name": "hls-multiview",
   "productName": "HLS Multiview",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "라이브 멀티뷰 데스크톱 앱",
   "private": true,
   "main": "dist/main/index.js",
