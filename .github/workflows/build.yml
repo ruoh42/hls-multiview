@@ -25,11 +25,18 @@ jobs:
           - os: macos-15-intel
             target: --mac
             artifact: mac
-            files: release/*.dmg
+            files: |
+              release/*.dmg
+              release/*.zip
+              release/*.blockmap
+              release/latest-mac.yml
           - os: windows-latest
             target: --win --x64
             artifact: windows
-            files: release/*.exe
+            files: |
+              release/*.exe
+              release/*.blockmap
+              release/latest.yml
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -62,5 +69,5 @@ jobs:
           merge-multiple: true
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
         with:
-          draft: true
+          draft: false
           files: artifacts/*

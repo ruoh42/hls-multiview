@@ -5,6 +5,7 @@ import { setupAppMenu } from './menu';
 import { setupChzzkSession } from './session';
 import { loadState } from './store';
 import { applyTheme } from './theme';
+import { setupAutoUpdate } from './updater';
 import { createMainWindow, type MainWindow } from './window';
 
 let main: MainWindow | null = null;
@@ -35,6 +36,7 @@ if (!app.requestSingleInstanceLock()) {
       main = null;
       controller = null;
     });
+    setupAutoUpdate(() => main?.win ?? null);
   });
 
   app.on('window-all-closed', () => app.quit());

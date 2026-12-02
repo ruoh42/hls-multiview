@@ -1,4 +1,5 @@
 import { app, Menu, type MenuItemConstructorOptions } from 'electron';
+import { checkForUpdatesManually } from './updater';
 
 export function setupAppMenu(): void {
   if (process.platform !== 'darwin') {
@@ -17,6 +18,7 @@ export function setupAppMenu(): void {
         label: app.name,
         submenu: [
           { role: 'about', label: `${app.name} 정보` },
+          { label: '업데이트 확인…', enabled: app.isPackaged, click: checkForUpdatesManually },
           { type: 'separator' },
           { role: 'hide', label: `${app.name} 가리기` },
           { role: 'hideOthers', label: '기타 가리기' },

@@ -8,19 +8,30 @@ files:
   - "!dist/**/*.map"
   - package.json
 asar: true
+publish:
+  provider: github
+  owner: ruoh42
+  repo: hls-multiview
 mac:
   icon: icon-mac.png
   target:
     - target: dmg
       arch: [arm64, x64]
+    - target: zip
+      arch: [arm64, x64]
+  artifactName: HLS-Multiview-mac-${arch}.${ext}
   category: public.app-category.entertainment
   identity: "-"
+dmg:
+  title: ${productName}
 win:
   icon: icon-win.png
   target:
     - target: nsis
       arch: [x64]
 nsis:
+  artifactName: HLS-Multiview-Setup.${ext}
+  uninstallDisplayName: ${productName}
   oneClick: false
   allowToChangeInstallationDirectory: true
 electronFuses:
