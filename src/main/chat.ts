@@ -1,7 +1,7 @@
 import { WebContentsView, type BaseWindow } from 'electron';
 import { DEFAULT_SETTINGS } from '../shared/types';
 import type { Rect } from '../core/layout';
-import { allowNaverPopups, blockForeignRedirects, NAVER_WEB_PREFERENCES, openExternal } from './session';
+import { allowNaverPopups, blockForeignRedirects, NAVER_WEB_PREFERENCES, openExternal, reloadOnCrash } from './session';
 import { themeBackground } from './theme';
 
 const chatUrl = (channelId: string) => `https://chzzk.naver.com/live/${channelId}/chat`;
@@ -88,6 +88,7 @@ export class ChatManager {
     });
     blockForeignRedirects(wc);
     allowNaverPopups(wc, this.win);
+    reloadOnCrash(wc);
 
     view.setVisible(false);
     this.win.contentView.addChildView(view);

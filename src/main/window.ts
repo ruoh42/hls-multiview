@@ -1,6 +1,6 @@
 import { BaseWindow, screen, WebContentsView } from 'electron';
 import { GAP, type Rect } from '../core/layout';
-import { lockDownLocalView, rendererPage, UI_WEB_PREFERENCES } from './session';
+import { lockDownLocalView, reloadOnCrash, rendererPage, UI_WEB_PREFERENCES } from './session';
 import type { PanelState, WindowState } from './store';
 import { themeBackground } from './theme';
 
@@ -21,6 +21,7 @@ export function createUiView(name: string, background: string): WebContentsView 
   const view = new WebContentsView({ webPreferences: UI_WEB_PREFERENCES });
   view.setBackgroundColor(background);
   lockDownLocalView(view.webContents);
+  reloadOnCrash(view.webContents);
   void view.webContents.loadFile(rendererPage(name));
   return view;
 }

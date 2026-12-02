@@ -13,6 +13,12 @@ export const rendererPage = (name: string) => path.join(__dirname, `../renderer/
 
 const ALLOWED_PERMISSIONS = new Set(['clipboard-sanitized-write']);
 
+const CRASH_WINDOW_MS = 60_000;
+const MAX_CRASH_RELOADS = 3;
+
+let quitting = false;
+app.on('before-quit', () => (quitting = true));
+
 function denyPermissions(ses: Session): void {
   ses.setPermissionRequestHandler((_wc, permission, callback) => callback(ALLOWED_PERMISSIONS.has(permission)));
   ses.setPermissionCheckHandler((_wc, permission) => ALLOWED_PERMISSIONS.has(permission));
@@ -34,6 +40,19 @@ export function openExternal(url: string): void {
     const { protocol } = new URL(url);
     if (protocol === 'https:' || protocol === 'http:') void shell.openExternal(url);
   } catch {}
+}
+
+export function reloadOnCrash(wc: WebContents): void {
+  let crashes: number[] = [];
+  wc.on('render-process-gone', (_e, { reason }) => {
+    if (quitting || reason === 'clean-exit' || wc.isDestroyed()) return;
+    const now = Date.now();
+    crashes = crashes.filter((t) => now - t < CRASH_WINDOW_MS);
+    console.error('[renderer] process gone', reason, wc.getURL());
+    if (crashes.length >= MAX_CRASH_RELOADS) return;
+    crashes.push(now);
+    wc.reload();
+  });
 }
 
 export function lockDownLocalView(wc: WebContents): void {
