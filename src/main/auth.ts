@@ -1,8 +1,8 @@
 import { BrowserWindow, session, type BaseWindow } from 'electron';
+import { CHZZK_HOST, CHZZK_WEB } from '../shared/chzzk';
 import { CHZZK_PARTITION, NAVER_WEB_PREFERENCES, restrictToNaver } from './session';
 
-const HOME = 'https://chzzk.naver.com/';
-const HOME_HOST = new URL(HOME).hostname;
+const HOME = `${CHZZK_WEB}/`;
 const LOGIN_URL = `https://nid.naver.com/nidlogin.login?url=${encodeURIComponent(HOME)}`;
 const LOGIN_COOKIE = 'NID_AUT';
 const CLOSE_DELAY_MS = 800;
@@ -51,7 +51,7 @@ export class Auth {
 
   private closeLoginWindowIfDone(): void {
     const win = this.window;
-    if (!this.loggedIn || !win || hostOf(win.webContents.getURL() || HOME) !== HOME_HOST) return;
+    if (!this.loggedIn || !win || hostOf(win.webContents.getURL() || HOME) !== CHZZK_HOST) return;
     setTimeout(() => {
       if (!win.isDestroyed()) win.close();
     }, CLOSE_DELAY_MS);

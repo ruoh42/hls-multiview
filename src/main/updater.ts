@@ -2,8 +2,8 @@ import { app, dialog, type BaseWindow } from 'electron';
 import { autoUpdater, type UpdateInfo } from 'electron-updater';
 import { openExternal } from './session';
 
-const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
-const FIRST_CHECK_DELAY_MS = 10 * 1000;
+const CHECK_INTERVAL_MS = 6 * 60 * 60_000;
+const FIRST_CHECK_DELAY_MS = 10_000;
 const RELEASES_URL = 'https://github.com/ruoh42/hls-multiview/releases/latest';
 
 const canInstall = process.platform !== 'darwin';

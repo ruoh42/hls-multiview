@@ -25,8 +25,8 @@ import { StateSaver, type LoadedState } from './store';
 import { applyTheme, themeBackground } from './theme';
 import { clampPanelWidth, layoutChrome, PANEL_DEFAULT_WIDTH, setChromeBackground, windowState, type MainWindow } from './window';
 
-const RECOVER_INTERVAL_MS = 15000;
-const DEGRADE_COOLDOWN_MS = 15000;
+const RECOVER_INTERVAL_MS = 15_000;
+const DEGRADE_COOLDOWN_MS = 15_000;
 const MAX_QUALITY_PENALTY = 2;
 const RESIZE_POLL_MS = 16;
 const RESIZE_MAX_MS = 60_000;

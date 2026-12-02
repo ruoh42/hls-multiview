@@ -1,10 +1,11 @@
 import { WebContentsView, type BaseWindow } from 'electron';
+import { CHZZK_WEB } from '../shared/chzzk';
 import { DEFAULT_SETTINGS } from '../shared/types';
 import type { Rect } from '../core/layout';
 import { allowNaverPopups, blockForeignRedirects, NAVER_WEB_PREFERENCES, openExternal, reloadOnCrash } from './session';
 import { themeBackground } from './theme';
 
-const chatUrl = (channelId: string) => `https://chzzk.naver.com/live/${channelId}/chat`;
+const chatUrl = (channelId: string) => `${CHZZK_WEB}/live/${channelId}/chat`;
 
 function isSamePage(url: string, home: string): boolean {
   const target = URL.parse(url);

@@ -11,18 +11,17 @@ export const HLS_CONFIG = {
   maxLiveSyncPlaybackRate: 1,
 } as const;
 
-const CATCH_UP_RATE = 1.03;
-const SLOW_DOWN_BUFFER = 2;
-const SPEED_UP_BUFFER = 4;
-const LIVE_RANGE = 20;
-const HOLD_MS = 3000;
-const UNHEALTHY_MS = 30_000;
-const LOAD_FACTOR = 3;
-const LOAD_FACTOR_BUFFER_LOW = 2;
-const LOAD_FACTOR_AFTER_STALL = 1.5;
-const BUFFER_LOW = 1;
-const MIN_SAMPLES = 5;
-const STALL_THRESHOLD = 3;
+const CATCH_UP = { rate: 1.03, minBuffer: 2, maxBuffer: 4, liveRange: 20, holdMs: 3000 } as const;
+
+const HEALTH = {
+  windowMs: 30_000,
+  loadFactor: 3,
+  loadFactorBufferLow: 2,
+  loadFactorAfterStall: 1.5,
+  bufferLow: 1,
+  minSamples: 5,
+  maxStalls: 3,
+} as const;
 
 interface LevelEma {
   samples: number;
@@ -49,17 +48,17 @@ export function attachLiveCatchUp(hls: Hls, video: HTMLVideoElement): void {
   video.addEventListener('timeupdate', () => {
     if (video.paused || video.seeking) return;
     const now = performance.now();
-    const catchingUp = video.playbackRate === CATCH_UP_RATE;
+    const catchingUp = video.playbackRate === CATCH_UP.rate;
     const { seekable } = video;
-    const inLiveRange = seekable.length === 0 || seekable.end(seekable.length - 1) - video.currentTime < LIVE_RANGE;
+    const inLiveRange = seekable.length === 0 || seekable.end(seekable.length - 1) - video.currentTime < CATCH_UP.liveRange;
     if (now < skipUntil || !inLiveRange) {
       if (catchingUp) setRate(1);
       return;
     }
-    if (now - changedAt <= HOLD_MS) return;
+    if (now - changedAt <= CATCH_UP.holdMs) return;
     const buffer = forwardBuffer();
-    if (!catchingUp && buffer > SPEED_UP_BUFFER) setRate(CATCH_UP_RATE);
-    else if (catchingUp && buffer <= SLOW_DOWN_BUFFER) setRate(1);
+    if (!catchingUp && buffer > CATCH_UP.maxBuffer) setRate(CATCH_UP.rate);
+    else if (catchingUp && buffer <= CATCH_UP.minBuffer) setRate(1);
   });
 
   hls.on(Hls.Events.ERROR, (_e, data) => {
@@ -68,21 +67,20 @@ export function attachLiveCatchUp(hls: Hls, video: HTMLVideoElement): void {
 
   hls.on(Hls.Events.FRAG_LOADED, (_e, { frag, part }) => {
     const now = performance.now();
-    stalls = stalls.filter((t) => now - t < UNHEALTHY_MS);
+    stalls = stalls.filter((t) => now - t < HEALTH.windowMs);
     const { loading } = (part ?? frag).stats;
     const loadTime = loading.end - loading.start;
     const buffer = forwardBuffer();
     const partIndex = part?.index ?? 0;
 
-    let factor = LOAD_FACTOR;
-    if (buffer < BUFFER_LOW) factor = LOAD_FACTOR_BUFFER_LOW;
-    if (stalls.length > 0) factor = LOAD_FACTOR_AFTER_STALL;
+    const factor =
+      stalls.length > 0 ? HEALTH.loadFactorAfterStall : buffer < HEALTH.bufferLow ? HEALTH.loadFactorBufferLow : HEALTH.loadFactor;
 
     let level = emas.get(frag.level);
     if (!level) emas.set(frag.level, (level = { samples: 0, sn: null, parts: new Map() }));
     let entry = level.parts.get(partIndex);
     if (!entry) level.parts.set(partIndex, (entry = { ema: 0, count: 0 }));
-    const alpha = buffer < BUFFER_LOW ? 0.4 : 0.2;
+    const alpha = buffer < HEALTH.bufferLow ? 0.4 : 0.2;
     entry.ema = entry.count === 0 ? loadTime : alpha * loadTime + (1 - alpha) * entry.ema;
     entry.count++;
     if (partIndex === 0 && frag.sn !== 'initSegment' && frag.sn !== level.sn) {
@@ -90,7 +88,7 @@ export function attachLiveCatchUp(hls: Hls, video: HTMLVideoElement): void {
       level.samples++;
     }
 
-    const slow = level.samples >= MIN_SAMPLES && loadTime >= entry.ema * factor;
-    if (slow || stalls.length > STALL_THRESHOLD) skipUntil = now + UNHEALTHY_MS;
+    const slow = level.samples >= HEALTH.minSamples && loadTime >= entry.ema * factor;
+    if (slow || stalls.length > HEALTH.maxStalls) skipUntil = now + HEALTH.windowMs;
   });
 }

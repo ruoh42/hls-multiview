@@ -1,4 +1,6 @@
-const LIVE_API = (channelId: string) => `https://api.chzzk.naver.com/service/v3/channels/${channelId}/live-detail`;
+import { CHZZK_API } from '../shared/chzzk';
+
+const LIVE_API = (channelId: string) => `${CHZZK_API}/service/v3/channels/${channelId}/live-detail`;
 
 export type JsonFetcher = (url: string) => Promise<unknown>;
 

@@ -1,12 +1,13 @@
 import { ACCOUNT_FEEDS, isObj, type AccountFeed, type FeedStatus, type Obj } from '../shared/types';
+import { CHZZK_API } from '../shared/chzzk';
 import { isChannelId } from './channel';
 import type { JsonFetcher } from './live';
 
 const FEED_URLS: Record<AccountFeed, string[]> = {
-  following: ['https://api.chzzk.naver.com/service/v1/channels/followings?page=0&size=505&sortType=FOLLOW'],
+  following: [`${CHZZK_API}/service/v1/channels/followings?page=0&size=505&sortType=FOLLOW`],
   subscribed: [
-    'https://api.chzzk.naver.com/commercial/v1/subscribe/channels',
-    'https://api.chzzk.naver.com/commercial/v1/subscribe/channels?page=0&size=100',
+    `${CHZZK_API}/commercial/v1/subscribe/channels`,
+    `${CHZZK_API}/commercial/v1/subscribe/channels?page=0&size=100`,
   ],
 };
 
