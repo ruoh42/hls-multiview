@@ -1,8 +1,7 @@
-import { CHAT_KEEP_ALIVE_RANGE, includes, QUALITY_OPTIONS, THEME_OPTIONS, type Settings } from '../shared/types';
+import { CHAT_KEEP_ALIVE_RANGE, includes, isObj, QUALITY_OPTIONS, THEME_OPTIONS, type Settings } from '../shared/types';
 
-export function sanitizeSettings(v: unknown): Partial<Settings> {
-  if (typeof v !== 'object' || v === null) return {};
-  const s = v as Record<string, unknown>;
+export function sanitizeSettings(s: unknown): Partial<Settings> {
+  if (!isObj(s)) return {};
   const out: Partial<Settings> = {};
   if (typeof s.audioFollowsChat === 'boolean') out.audioFollowsChat = s.audioFollowsChat;
   if (typeof s.autoDegrade === 'boolean') out.autoDegrade = s.autoDegrade;

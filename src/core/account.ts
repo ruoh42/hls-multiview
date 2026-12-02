@@ -1,4 +1,4 @@
-import { ACCOUNT_FEEDS, type AccountFeed, type FeedStatus } from '../shared/types';
+import { ACCOUNT_FEEDS, isObj, type AccountFeed, type FeedStatus, type Obj } from '../shared/types';
 import { isChannelId } from './channel';
 import type { JsonFetcher } from './live';
 
@@ -13,13 +13,11 @@ const FEED_URLS: Record<AccountFeed, string[]> = {
 const POLL_MS = 60_000;
 const MIN_REFETCH_MS = 15_000;
 
-type Obj = Record<string, unknown>;
-const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const sub = (o: Obj, key: string): Obj | undefined => (isObj(o[key]) ? (o[key] as Obj) : undefined);
 
 function channelOf(item: Obj): string | null {
   const id = item.channelId ?? sub(item, 'channel')?.channelId;
-  return typeof id === 'string' && isChannelId(id) ? id.toLowerCase() : null;
+  return isChannelId(id) ? id.toLowerCase() : null;
 }
 
 function findList(v: unknown, depth = 0): Obj[] | null {

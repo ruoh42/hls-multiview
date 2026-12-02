@@ -1,6 +1,6 @@
 const CHANNEL_ID = /^[0-9a-f]{32}$/i;
 
-export const isChannelId = (s: string) => CHANNEL_ID.test(s);
+export const isChannelId = (v: unknown): v is string => typeof v === 'string' && CHANNEL_ID.test(v);
 
 export function parseChannelInput(input: string): string | null {
   const text = input.trim();

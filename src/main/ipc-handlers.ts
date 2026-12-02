@@ -3,6 +3,7 @@ import { IPC, type UiCommand } from '../shared/ipc';
 import {
   FIXED_SCOPES,
   includes,
+  isObj,
   LAYOUT_MODES,
   PANEL_TABS,
   RESIZE_PHASES,
@@ -13,9 +14,6 @@ import {
 import { isChannelId } from '../core/channel';
 import { sanitizeSettings } from '../core/settings';
 import type { Controller } from './controller';
-
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
-const isChannel = (v: unknown): v is string => typeof v === 'string' && isChannelId(v);
 
 function isScope(v: unknown): v is ViewScope {
   if (!isObj(v)) return false;
@@ -38,15 +36,15 @@ function parseCommand(c: unknown): UiCommand | null {
     case 'set-layout':
       return includes(LAYOUT_MODES, c.layout) ? { type: c.type, layout: c.layout } : null;
     case 'stream':
-      return includes(STREAM_ACTIONS, c.action) && isChannel(c.channelId)
+      return includes(STREAM_ACTIONS, c.action) && isChannelId(c.channelId)
         ? { type: c.type, action: c.action, channelId: c.channelId }
         : null;
     case 'player-problem':
-      return isChannel(c.channelId) ? { type: c.type, channelId: c.channelId } : null;
+      return isChannelId(c.channelId) ? { type: c.type, channelId: c.channelId } : null;
     case 'panel-tab':
       return includes(PANEL_TABS, c.tab) ? { type: c.type, tab: c.tab } : null;
     case 'select-chat':
-      return isChannel(c.channelId) ? { type: c.type, channelId: c.channelId, open: c.open === true } : null;
+      return isChannelId(c.channelId) ? { type: c.type, channelId: c.channelId, open: c.open === true } : null;
     case 'set-settings':
       return { type: c.type, settings: sanitizeSettings(c.settings) };
     case 'panel-resize':

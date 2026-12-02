@@ -83,3 +83,7 @@ export interface Tile {
 }
 
 export const includes = <T>(list: readonly T[], v: unknown): v is T => list.includes(v as T);
+
+export type Obj = Record<string, unknown>;
+
+export const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);

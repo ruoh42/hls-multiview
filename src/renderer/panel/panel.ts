@@ -82,7 +82,6 @@ function soundButton(s: StreamInfo, onClick: () => void): HTMLButtonElement {
   return btn;
 }
 
-
 const send = (action: StreamAction, channelId: string) => () => api.send({ type: 'stream', action, channelId });
 const openChat = (channelId: string) => () => api.send({ type: 'select-chat', channelId, open: true });
 
@@ -92,8 +91,6 @@ function row(s: StreamInfo, canRemove: boolean): HTMLLIElement {
 
   const main = iconButton(ICON.main, '크게 보기', send('promote', s.channelId));
   main.setAttribute('aria-pressed', String(s.isMain));
-  const close = iconButton(ICON.close, '닫기', send('remove', s.channelId));
-  close.classList.add('danger');
   const actions = document.createElement('div');
   actions.className = 'stream-actions';
   actions.append(
@@ -101,7 +98,11 @@ function row(s: StreamInfo, canRemove: boolean): HTMLLIElement {
     main,
     iconButton(ICON.reload, '새로고침', send('reload', s.channelId)),
   );
-  if (canRemove) actions.append(close);
+  if (canRemove) {
+    const close = iconButton(ICON.close, '닫기', send('remove', s.channelId));
+    close.classList.add('danger');
+    actions.append(close);
+  }
 
   li.append(streamText(s), actions);
   li.title = '채팅창 열기';

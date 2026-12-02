@@ -4,7 +4,7 @@ import path from 'node:path';
 import { isChannelId } from '../core/channel';
 import type { GroupsSnapshot } from '../core/groups';
 import { sanitizeSettings } from '../core/settings';
-import { FIXED_SCOPES, GROUP_NAME_MAX, includes, type Group, type PanelTab, type Settings, type ViewScope } from '../shared/types';
+import { FIXED_SCOPES, GROUP_NAME_MAX, includes, isObj, type Group, type PanelTab, type Settings, type ViewScope } from '../shared/types';
 
 const STATE_VERSION = 2;
 const V1_DEFAULT_GROUP = 'default';
@@ -37,11 +37,9 @@ export interface LoadedState extends Partial<Omit<SavedState, 'settings'>> {
 
 const file = () => path.join(app.getPath('userData'), 'state.json');
 
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null;
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
-const isChannel = (v: unknown): v is string => typeof v === 'string' && isChannelId(v);
-const channelOrNull = (v: unknown) => (isChannel(v) ? v : null);
-const parseChannelList = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter(isChannel))] : []);
+const channelOrNull = (v: unknown) => (isChannelId(v) ? v : null);
+const parseChannelList = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter(isChannelId))] : []);
 
 function parseGroups(v: unknown): Group[] {
   if (!Array.isArray(v)) return [];

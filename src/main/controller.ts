@@ -328,15 +328,17 @@ export class Controller {
   }
 
   private showMenu(channelId: string): void {
-    const groupItems: MenuItemConstructorOptions[] = this.model.groups.length ? this.model.groups.map((g) => ({
-      label: g.name,
-      type: 'checkbox',
-      checked: g.channelIds.includes(channelId),
-      click: (item) => {
-        this.model.setMembership(channelId, g.id, item.checked);
-        this.refresh();
-      },
-    })) : [{ label: '그룹이 없습니다. +를 눌러 생성하세요.', enabled: false }];
+    const groupItems: MenuItemConstructorOptions[] = this.model.groups.length
+      ? this.model.groups.map((g) => ({
+          label: g.name,
+          type: 'checkbox',
+          checked: g.channelIds.includes(channelId),
+          click: (item) => {
+            this.model.setMembership(channelId, g.id, item.checked);
+            this.refresh();
+          },
+        }))
+      : [{ label: '그룹이 없습니다. +를 눌러 생성하세요.', enabled: false }];
     const closeItems: MenuItemConstructorOptions[] = this.model.canRemove()
       ? [{ type: 'separator' }, { label: '방송 닫기', click: () => this.streamAction('remove', channelId) }]
       : [];
