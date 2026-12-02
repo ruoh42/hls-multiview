@@ -9,12 +9,14 @@ files:
   - package.json
 asar: true
 mac:
+  icon: icon-mac.png
   target:
     - target: dmg
       arch: [arm64, x64]
   category: public.app-category.entertainment
   identity: "-"
 win:
+  icon: icon-win.png
   target:
     - target: nsis
       arch: [x64]
