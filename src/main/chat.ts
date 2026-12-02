@@ -6,6 +6,12 @@ import { themeBackground } from './theme';
 
 const chatUrl = (channelId: string) => `https://chzzk.naver.com/live/${channelId}/chat`;
 
+function isSamePage(url: string, home: string): boolean {
+  const target = URL.parse(url);
+  const base = new URL(home);
+  return target?.origin === base.origin && (target.pathname === base.pathname || target.pathname.startsWith(`${base.pathname}/`));
+}
+
 export class ChatManager {
   private views = new Map<string, WebContentsView>();
   private recent: string[] = [];
@@ -75,7 +81,7 @@ export class ChatManager {
     const home = chatUrl(channelId);
 
     wc.on('will-navigate', (e) => {
-      if (!e.url.startsWith(home)) {
+      if (!isSamePage(e.url, home)) {
         e.preventDefault();
         openExternal(e.url);
       }

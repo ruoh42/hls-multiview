@@ -33,7 +33,8 @@ async function fetchLive(fetchJson: JsonFetcher, channelId: string): Promise<Liv
   try {
     const playback = JSON.parse((c.livePlaybackJson as string) || '{}') as { media?: { mediaId: string; path: string }[] };
     const media = playback.media ?? [];
-    url = (media.find((m) => m.mediaId === 'LLHLS') ?? media.find((m) => m.mediaId === 'HLS'))?.path ?? null;
+    const path = (media.find((m) => m.mediaId === 'LLHLS') ?? media.find((m) => m.mediaId === 'HLS'))?.path;
+    url = typeof path === 'string' && URL.parse(path)?.protocol === 'https:' ? path : null;
   } catch {
     url = null;
   }

@@ -13,7 +13,7 @@ const CORES = os.availableParallelism() || 1;
 
 function sysctl(names: string[]): Promise<(number | null)[]> {
   return new Promise((resolve) => {
-    execFile('sysctl', ['-n', ...names], (err, out) => {
+    execFile('/usr/sbin/sysctl', ['-n', ...names], (err, out) => {
       const values = out.trim().split('\n').map(Number);
       resolve(names.map((_, i) => (err || values.length !== names.length || !Number.isFinite(values[i]) ? null : values[i])));
     });

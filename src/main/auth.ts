@@ -6,6 +6,8 @@ const HOME_HOST = new URL(HOME).hostname;
 const LOGIN_URL = `https://nid.naver.com/nidlogin.login?url=${encodeURIComponent(HOME)}`;
 const LOGIN_COOKIE = 'NID_AUT';
 const CLOSE_DELAY_MS = 800;
+const CHECK_DELAY_MS = 300;
+const NAVER_COOKIE_DOMAIN = /(^|\.)naver\.com$/;
 
 const hostOf = (url: string) => URL.parse(url)?.hostname ?? '';
 
@@ -57,13 +59,13 @@ export class Auth {
 
   private scheduleCheck(): void {
     if (this.checkTimer) clearTimeout(this.checkTimer);
-    this.checkTimer = setTimeout(() => void this.check(), 300);
+    this.checkTimer = setTimeout(() => void this.check(), CHECK_DELAY_MS);
   }
 
   private async check(): Promise<void> {
     this.checkTimer = null;
     const cookies = await this.ses.cookies.get({ name: LOGIN_COOKIE });
-    const login = cookies.filter((c) => c.domain?.endsWith('naver.com'));
+    const login = cookies.filter((c) => c.domain && NAVER_COOKIE_DOMAIN.test(c.domain));
     const loggedIn = login.length > 0;
     if (loggedIn === this.loggedIn) return;
     this.loggedIn = loggedIn;
