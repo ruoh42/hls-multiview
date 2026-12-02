@@ -36,7 +36,7 @@ if (!app.requestSingleInstanceLock()) {
       main = null;
       controller = null;
     });
-    setupAutoUpdate(() => main?.win ?? null);
+    setupAutoUpdate(() => main);
   });
 
   app.on('window-all-closed', () => app.quit());

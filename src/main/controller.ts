@@ -23,6 +23,7 @@ import { fetchLiveJson } from './session';
 import { SettingsOverlay } from './settings';
 import { StateSaver, type LoadedState } from './store';
 import { applyTheme, themeBackground } from './theme';
+import { runUpdateAction } from './updater';
 import { clampPanelWidth, layoutChrome, PANEL_DEFAULT_WIDTH, setChromeBackground, windowState, type MainWindow } from './window';
 
 const RECOVER_INTERVAL_MS = 15_000;
@@ -217,6 +218,8 @@ export class Controller {
         return this.main.toolbar.webContents.focus();
       case 'window':
         return this.windowAction(cmd.action);
+      case 'update-action':
+        return runUpdateAction();
     }
   }
 

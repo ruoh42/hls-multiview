@@ -21,7 +21,17 @@ export const IPC = {
   getTiles: 'ui:get-tiles',
   editGroup: 'ui:edit-group',
   settingsShown: 'ui:settings-shown',
+  update: 'ui:update',
+  getUpdate: 'ui:get-update',
 } as const;
+
+export type UpdateStatus =
+  | { phase: 'idle' }
+  | { phase: 'downloading'; version: string; percent: number }
+  | { phase: 'available'; version: string }
+  | { phase: 'ready'; version: string }
+  | { phase: 'installing'; version: string }
+  | { phase: 'updated'; version: string };
 
 export interface UiState {
   groups: Pick<Group, 'id' | 'name'>[];
@@ -57,4 +67,5 @@ export type UiCommand =
   | { type: 'logout' }
   | { type: 'open-settings' }
   | { type: 'close-settings' }
+  | { type: 'update-action' }
   | { type: 'window'; action: WindowAction };

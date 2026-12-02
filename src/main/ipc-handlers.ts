@@ -14,6 +14,7 @@ import {
 import { isChannelId } from '../core/channel';
 import { sanitizeSettings } from '../core/settings';
 import type { Controller } from './controller';
+import { updateStatus } from './updater';
 
 function isScope(v: unknown): v is ViewScope {
   if (!isObj(v)) return false;
@@ -66,6 +67,7 @@ function parseCommand(c: unknown): UiCommand | null {
     case 'logout':
     case 'open-settings':
     case 'close-settings':
+    case 'update-action':
       return { type: c.type };
     default:
       return null;
@@ -76,6 +78,11 @@ export function registerIpc(getController: () => Controller | null): void {
   ipcMain.handle(IPC.getState, (e) => {
     const c = getController();
     return c?.isAppUi(e.sender) ? c.uiState() : null;
+  });
+
+  ipcMain.handle(IPC.getUpdate, (e) => {
+    const c = getController();
+    return c?.isAppUi(e.sender) ? updateStatus() : null;
   });
 
   ipcMain.handle(IPC.getTiles, (e) => {

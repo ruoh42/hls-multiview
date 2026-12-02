@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import { IPC, type UiCommand, type UiState } from '../shared/ipc';
+import { IPC, type UiCommand, type UiState, type UpdateStatus } from '../shared/ipc';
 import type { Tile } from '../shared/types';
 
 const on =
@@ -18,6 +18,8 @@ const api = {
   onEditGroup: on<string>(IPC.editGroup),
   onTiles: on<Tile[]>(IPC.tiles),
   onSettingsShown: on<void>(IPC.settingsShown),
+  getUpdate: (): Promise<UpdateStatus | null> => ipcRenderer.invoke(IPC.getUpdate),
+  onUpdate: on<UpdateStatus>(IPC.update),
 };
 
 contextBridge.exposeInMainWorld('chzzk', api);
