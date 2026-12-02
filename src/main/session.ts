@@ -28,19 +28,13 @@ function denyPermissions(ses: Session): void {
 const NAVER_HOST = /(^|\.)naver\.(com|net)$/;
 
 function isNaverUrl(url: string): boolean {
-  try {
-    const { protocol, hostname } = new URL(url);
-    return protocol === 'https:' && NAVER_HOST.test(hostname);
-  } catch {
-    return false;
-  }
+  const parsed = URL.parse(url);
+  return parsed?.protocol === 'https:' && NAVER_HOST.test(parsed.hostname);
 }
 
 export function openExternal(url: string): void {
-  try {
-    const { protocol } = new URL(url);
-    if (protocol === 'https:' || protocol === 'http:') void shell.openExternal(url);
-  } catch {}
+  const protocol = URL.parse(url)?.protocol;
+  if (protocol === 'https:' || protocol === 'http:') void shell.openExternal(url);
 }
 
 export function reloadOnCrash(wc: WebContents): void {

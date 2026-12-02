@@ -8,13 +8,8 @@ export function parseChannelInput(input: string): string | null {
   const text = input.trim();
   if (CHANNEL_ID.test(text)) return text.toLowerCase();
 
-  let url: URL;
-  try {
-    url = new URL(/^https?:\/\//i.test(text) ? text : `https://${text}`);
-  } catch {
-    return null;
-  }
-  if (url.hostname !== CHZZK_HOST) return null;
+  const url = URL.parse(/^https?:\/\//i.test(text) ? text : `https://${text}`);
+  if (url?.hostname !== CHZZK_HOST) return null;
 
   const parts = url.pathname.split('/').filter(Boolean);
   const candidate = parts[0] === 'live' ? parts[1] : parts[0];

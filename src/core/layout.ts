@@ -6,6 +6,7 @@ export interface Rect {
 }
 
 const ASPECT = 16 / 9;
+const STRIP_RATIO = 0.25;
 export const GAP = 2;
 
 function gridDims(count: number, width: number, height: number) {
@@ -49,13 +50,13 @@ export function gridLayout(count: number, area: Rect): Rect[] {
 
 const videoWidth = (r: Rect) => Math.min(r.width, r.height * ASPECT);
 
-export function focusLayout(count: number, area: Rect, stripRatio = 0.25): Rect[] {
+export function focusLayout(count: number, area: Rect): Rect[] {
   if (count <= 0 || area.width <= 0 || area.height <= 0) return [];
   if (count === 1) return [area];
 
   const others = count - 1;
-  const stripW = Math.round(area.width * stripRatio);
-  const stripH = Math.round(area.height * stripRatio);
+  const stripW = Math.round(area.width * STRIP_RATIO);
+  const stripH = Math.round(area.height * STRIP_RATIO);
 
   const right = {
     main: { ...area, width: area.width - stripW - GAP },
