@@ -98,10 +98,7 @@ export class Controller {
       this.streams.stop();
       this.feeds.stop();
     });
-    main.win.on('resize', () => {
-      this.relayout();
-      this.save();
-    });
+    main.win.on('resize', () => this.relayout());
     main.win.on('move', () => this.save());
     this.refresh();
   }
@@ -138,6 +135,7 @@ export class Controller {
 
   uiState(): UiState {
     const main = this.model.focusedMain();
+    const audio = this.audioChannel();
     return {
       groups: this.model.groups.map(({ id, name }) => ({ id, name })),
       scope: this.model.scope,
@@ -145,7 +143,7 @@ export class Controller {
       loggedIn: this.auth.loggedIn,
       streams: this.model.orderedChannels().map((channelId) => ({
         channelId,
-        ...this.streams.info(channelId),
+        ...this.streams.info(channelId, audio),
         isMain: channelId === main,
       })),
       panelOpen: this.panelOpen,
@@ -202,7 +200,6 @@ export class Controller {
       case 'panel-tab':
         this.panelTab = cmd.tab;
         if (cmd.tab === 'chat' && !this.chatChannel) this.chatChannel = this.model.orderedChannels()[0] ?? null;
-        this.applyAudio();
         return this.relayout();
       case 'select-chat':
         return this.selectChat(cmd.channelId, cmd.open);
@@ -252,7 +249,6 @@ export class Controller {
     const prev = this.settings;
     const next = { ...prev, ...partial };
     this.settings = next;
-    if (next.audioFollowsChat && !prev.audioFollowsChat) this.applyAudio();
     if (next.chatKeepAlive !== prev.chatKeepAlive) this.chat.setKeepAlive(next.chatKeepAlive);
     if (next.theme !== prev.theme) applyTheme(next.theme);
     if (!next.autoDegrade && prev.autoDegrade) {
@@ -269,12 +265,11 @@ export class Controller {
       this.panelOpen = true;
       this.panelTab = 'chat';
     }
-    this.applyAudio();
     this.relayout();
   }
 
-  private applyAudio(): void {
-    if (this.settings.audioFollowsChat && this.chatChannel) this.streams.soloAudio(this.chatChannel);
+  private audioChannel(): string | null {
+    return this.model.layout === 'focus' ? this.model.focusedMain() : this.chatChannel;
   }
 
   private onPanelResize(phase: ResizePhase, screenX: number): void {
@@ -308,9 +303,6 @@ export class Controller {
   private streamAction(action: StreamAction, channelId: string): void {
     if (!this.model.visibleChannels().includes(channelId)) return;
     switch (action) {
-      case 'mute':
-      case 'unmute':
-        return this.streams.setMuted(channelId, action === 'mute');
       case 'reload':
         return this.streams.reload(channelId);
       case 'wake':
@@ -391,8 +383,8 @@ export class Controller {
         this.qualityPenalty++;
         this.schedulePush();
       } else {
-        const main = this.model.focusedMain();
-        this.streams.sleepOne(new Set(main ? [main] : []), order);
+        const audio = this.audioChannel();
+        this.streams.sleepOne(new Set(audio ? [audio] : []), order);
       }
       return;
     }
@@ -414,7 +406,6 @@ export class Controller {
     this.chat.retain(visible);
     if (this.chatChannel && !visible.includes(this.chatChannel)) this.chatChannel = null;
     if (this.panelTab === 'chat' && !this.chatChannel) this.chatChannel = this.model.orderedChannels()[0] ?? null;
-    this.applyAudio();
     this.relayout();
   }
 
@@ -460,9 +451,11 @@ export class Controller {
       origin: this.area,
       mainChannel: this.model.focusedMain(),
       chatChannel: this.chatChannel,
+      audioChannel: this.audioChannel(),
       focusLayout: this.model.layout === 'focus',
       qualityPenalty: this.qualityPenalty,
       maxQuality: this.settings.maxQuality,
+      normalizeVolume: this.settings.normalizeVolume,
     });
   }
 

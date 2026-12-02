@@ -5,7 +5,6 @@ import { LiveInfoService, type JsonFetcher } from './live';
 interface StreamEntry {
   channelId: string;
   rect: Rect | null;
-  muted: boolean;
   sleeping: boolean;
   pinned: boolean;
   seq: number;
@@ -15,9 +14,11 @@ interface TileContext {
   origin: { x: number; y: number };
   mainChannel: string | null;
   chatChannel: string | null;
+  audioChannel: string | null;
   focusLayout: boolean;
   qualityPenalty: number;
   maxQuality: number;
+  normalizeVolume: boolean;
 }
 
 export class StreamManager {
@@ -40,7 +41,7 @@ export class StreamManager {
     for (const id of [...this.entries.keys()]) if (!keep.has(id)) this.entries.delete(id);
     for (const channelId of channelIds) {
       if (!this.entries.has(channelId)) {
-        this.entries.set(channelId, { channelId, rect: null, muted: true, sleeping: false, pinned: false, seq: 0 });
+        this.entries.set(channelId, { channelId, rect: null, sleeping: false, pinned: false, seq: 0 });
       }
     }
     this.live.track(channelIds);
@@ -53,14 +54,14 @@ export class StreamManager {
     });
   }
 
-  info(channelId: string) {
+  info(channelId: string, audioChannel: string | null) {
     const entry = this.entries.get(channelId);
     const live = this.live.get(channelId);
     return {
       name: live?.name ?? null,
       title: live?.title ?? null,
       status: entry ? this.statusOf(entry) : ('loading' as const),
-      muted: entry?.muted ?? true,
+      muted: channelId !== audioChannel,
     };
   }
 
@@ -82,7 +83,8 @@ export class StreamManager {
         status,
         url: status === 'live' ? live!.url : null,
         seq: entry.seq,
-        muted: entry.muted,
+        muted: channelId !== ctx.audioChannel,
+        normalizeVolume: ctx.normalizeVolume,
         isMain,
         selected: channelId === ctx.chatChannel,
         promoteOnClick: ctx.focusLayout && !isMain,
@@ -91,18 +93,6 @@ export class StreamManager {
       });
     }
     return tiles;
-  }
-
-  setMuted(channelId: string, muted: boolean): void {
-    const entry = this.entries.get(channelId);
-    if (!entry) return;
-    entry.muted = muted;
-    this.onChange();
-  }
-
-  soloAudio(channelId: string): void {
-    for (const entry of this.entries.values()) entry.muted = entry.channelId !== channelId;
-    this.onChange();
   }
 
   reload(channelId: string): void {
@@ -131,15 +121,14 @@ export class StreamManager {
     this.onChange();
   }
 
-  sleepOne(protect: Set<string>, order: string[]): boolean {
+  sleepOne(protect: Set<string>, order: string[]): void {
     const rank = (e: StreamEntry) => order.indexOf(e.channelId);
     const target = [...this.entries.values()]
       .filter((e) => !e.sleeping && !e.pinned && !protect.has(e.channelId) && e.rect && this.live.get(e.channelId)?.state === 'live')
       .sort((a, b) => area(a) - area(b) || rank(b) - rank(a))[0];
-    if (!target) return false;
+    if (!target) return;
     target.sleeping = true;
     this.onChange();
-    return true;
   }
 
   wakeOne(order: string[]): boolean {

@@ -175,7 +175,16 @@ body:not([data-tab='chat']) .chat-tabs {
   color: var(--accent);
 }
 
-.icon-btn svg {
+.sound-marker {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--accent);
+}
+
+.icon-btn svg,
+.sound-marker svg {
   width: 16px;
   height: 16px;
   fill: none;

@@ -10,7 +10,7 @@ export type ThemeMode = (typeof THEME_OPTIONS)[number];
 export const WINDOW_ACTIONS = ['minimize', 'maximize', 'close'] as const;
 export type WindowAction = (typeof WINDOW_ACTIONS)[number];
 
-export const STREAM_ACTIONS = ['mute', 'unmute', 'promote', 'reload', 'remove', 'wake', 'menu'] as const;
+export const STREAM_ACTIONS = ['promote', 'reload', 'remove', 'wake', 'menu'] as const;
 export type StreamAction = (typeof STREAM_ACTIONS)[number];
 
 export const RESIZE_PHASES = ['start', 'move', 'end'] as const;
@@ -23,7 +23,7 @@ export const CHAT_KEEP_ALIVE_RANGE = { min: 1, max: 10 } as const;
 export const GROUP_NAME_MAX = 30;
 
 export interface Settings {
-  audioFollowsChat: boolean;
+  normalizeVolume: boolean;
   autoDegrade: boolean;
   maxQuality: MaxQuality;
   chatKeepAlive: number;
@@ -31,7 +31,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  audioFollowsChat: true,
+  normalizeVolume: false,
   autoDegrade: true,
   maxQuality: 0,
   chatKeepAlive: 3,
@@ -75,6 +75,7 @@ export interface Tile {
   url: string | null;
   seq: number;
   muted: boolean;
+  normalizeVolume: boolean;
   isMain: boolean;
   selected: boolean;
   promoteOnClick: boolean;

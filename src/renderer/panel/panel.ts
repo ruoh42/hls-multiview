@@ -22,7 +22,6 @@ const STATUS_LABEL: Record<StreamStatus, string> = {
 const svg = (body: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 const ICON = {
   soundOn: svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>'),
-  soundOff: svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>'),
   main: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/><path d="M15 12h6"/>'),
   reload: svg('<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>'),
   close: svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
@@ -76,10 +75,15 @@ function chatTab(s: StreamInfo, selected: boolean, onClick: () => void): HTMLBut
   return btn;
 }
 
-function soundButton(s: StreamInfo, onClick: () => void): HTMLButtonElement {
-  const btn = iconButton(s.muted ? ICON.soundOff : ICON.soundOn, s.muted ? '소리 켜기' : '소리 끄기', onClick);
-  btn.setAttribute('aria-pressed', String(!s.muted));
-  return btn;
+function soundMarker(s: StreamInfo): HTMLSpanElement {
+  const el = document.createElement('span');
+  el.className = 'sound-marker';
+  if (!s.muted) {
+    el.innerHTML = ICON.soundOn;
+    el.title = '소리 나는 방송';
+    el.setAttribute('aria-label', '소리 나는 방송');
+  }
+  return el;
 }
 
 const send = (action: StreamAction, channelId: string) => () => api.send({ type: 'stream', action, channelId });
@@ -94,7 +98,7 @@ function row(s: StreamInfo, canRemove: boolean): HTMLLIElement {
   const actions = document.createElement('div');
   actions.className = 'stream-actions';
   actions.append(
-    soundButton(s, send(s.muted ? 'unmute' : 'mute', s.channelId)),
+    soundMarker(s),
     main,
     iconButton(ICON.reload, '새로고침', send('reload', s.channelId)),
   );
