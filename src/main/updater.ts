@@ -43,8 +43,8 @@ async function onDownloaded(info: UpdateInfo): Promise<void> {
     buttons: ['지금 재시작', '나중에'],
     defaultId: 0,
     cancelId: 1,
-    message: `새 버전 ${info.version}이 준비됐어요`,
-    detail: '재시작하면 바로 설치돼요. 나중에를 누르면 앱을 종료할 때 설치돼요.',
+    message: `새 버전 출시 - ${info.version}`,
+    detail: '재시작하면 업데이트가 적용됩니다.',
   });
   if (response === 0) autoUpdater.quitAndInstall(true, true);
 }
