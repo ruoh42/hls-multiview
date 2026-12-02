@@ -49,8 +49,6 @@ jobs:
             artifact: mac
             files: |
               release/*.dmg
-              release/*.zip
-              release/*.blockmap
               release/latest-mac.yml
           - os: windows-latest
             target: --win --x64
@@ -85,6 +83,24 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Write release notes
+        run: |
+          prev=$(git describe --tags --abbrev=0 "$GITHUB_REF_NAME^" 2>/dev/null || true)
+          {
+            echo '## 변경 사항'
+            git log --no-merges --pretty='- %s' "${prev:+$prev..}$GITHUB_REF_NAME" | grep -vE '^- (chore|ci|build)(\(.*\))?:' || echo '- 내부 개선'
+            echo
+            echo '## 다운로드'
+            echo '- macOS (Apple Silicon): `HLS-Multiview-mac-arm64.dmg`'
+            echo '- macOS (Intel): `HLS-Multiview-mac-x64.dmg`'
+            echo '- Windows: `HLS-Multiview-Setup.exe`'
+            echo
+            echo '`latest*.yml`, `.blockmap` 파일은 자동 업데이트용입니다.'
+          } > notes.md
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           path: artifacts
@@ -92,4 +108,5 @@ jobs:
       - uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65
         with:
           draft: false
+          body_path: notes.md
           files: artifacts/*
