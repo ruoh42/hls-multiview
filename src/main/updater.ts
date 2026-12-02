@@ -29,8 +29,8 @@ async function onAvailable(info: UpdateInfo): Promise<void> {
     buttons: ['다운로드', '나중에'],
     defaultId: 0,
     cancelId: 1,
-    message: `새 버전 ${info.version}이 있어요`,
-    detail: `지금 버전은 ${app.getVersion()}이에요. 내려받은 설치 파일로 앱을 덮어써 주세요.`,
+    message: `새 버전 출시 - ${info.version}`,
+    detail: `내려받은 설치 파일로 앱을 응용 프로그램에 덮어쓰면 됩니다`,
   });
   if (response === 0) openExternal(macDownloadUrl());
 }
