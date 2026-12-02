@@ -108,7 +108,8 @@ body {
 }
 
 .tile:hover .tile-name,
-.tile:not([data-status='live']) .tile-name {
+.tile:not([data-status='live']) .tile-name,
+#tiles:has(> .tile.is-main) > .tile:not(.is-main) .tile-name {
   opacity: 1;
 }
 
