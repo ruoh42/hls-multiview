@@ -20,9 +20,12 @@ export const QUALITY_OPTIONS = [0, 1080, 720, 480, 360] as const;
 export type MaxQuality = (typeof QUALITY_OPTIONS)[number];
 
 export const CHAT_KEEP_ALIVE_RANGE = { min: 1, max: 10 } as const;
+export const VOLUME_MAX = 100;
 export const GROUP_NAME_MAX = 30;
 
 export interface Settings {
+  volume: number;
+  muted: boolean;
   autoDegrade: boolean;
   maxQuality: MaxQuality;
   chatKeepAlive: number;
@@ -30,6 +33,8 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
+  volume: VOLUME_MAX,
+  muted: false,
   autoDegrade: true,
   maxQuality: 0,
   chatKeepAlive: 3,
@@ -73,6 +78,7 @@ export interface Tile {
   url: string | null;
   seq: number;
   muted: boolean;
+  volume: number;
   isMain: boolean;
   selected: boolean;
   promoteOnClick: boolean;

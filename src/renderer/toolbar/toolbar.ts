@@ -1,5 +1,5 @@
 import type { UiState, UpdateStatus } from '../../shared/ipc';
-import { ACCOUNT_FEEDS, GROUP_NAME_MAX, WINDOW_ACTIONS, includes, type FixedScope } from '../../shared/types';
+import { ACCOUNT_FEEDS, GROUP_NAME_MAX, VOLUME_MAX, WINDOW_ACTIONS, includes, type FixedScope } from '../../shared/types';
 import { toggleScope } from '../../core/groups';
 import { api } from '../common/api';
 
@@ -13,6 +13,9 @@ const loginBtn = $<HTMLButtonElement>('login-btn');
 const settingsBtn = $<HTMLButtonElement>('settings-btn');
 const updateBtn = $<HTMLButtonElement>('update-btn');
 const windowControls = $<HTMLElement>('window-controls');
+const volumeBox = $<HTMLDivElement>('volume');
+const muteBtn = $<HTMLButtonElement>('mute-btn');
+const volumeSlider = $<HTMLInputElement>('volume-slider');
 const maximizeBtn = windowControls.querySelector<HTMLButtonElement>('[data-win="maximize"]')!;
 
 const MAXIMIZE_ICON = '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" /></svg>';
@@ -26,6 +29,16 @@ const RESTART_ICON =
   '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8" /><path d="M13.5 2.5v3.3h-3.3" /></svg>';
 const DOWNLOAD_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" /></svg>';
 const CHECK_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" /></svg>';
+
+const speaker = (extra: string) =>
+  `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" />${extra}</svg>`;
+const VOLUME_ICONS = {
+  off: speaker('<path d="m16 9 5 6" /><path d="m21 9-5 6" />'),
+  low: speaker('<path d="M15.5 8.5a5 5 0 0 1 0 7" />'),
+  high: speaker('<path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" />'),
+};
+const VOLUME_STEP = 5;
+const UNMUTE_VOLUME = 50;
 
 const FIXED_TABS: { kind: FixedScope; label: string; title: string }[] = [
   { kind: 'recent', label: '최근', title: '최근 시청한 방송' },
@@ -116,8 +129,32 @@ function startEdit(groupId: string) {
   input.addEventListener('blur', () => finish(true));
 }
 
+let volumeIcon = '';
+let draggingVolume = false;
+
+function renderVolume({ volume, muted }: UiState['settings']) {
+  const silent = muted || volume === 0;
+  const icon = silent ? VOLUME_ICONS.off : volume < VOLUME_MAX / 2 ? VOLUME_ICONS.low : VOLUME_ICONS.high;
+  if (icon !== volumeIcon) muteBtn.innerHTML = volumeIcon = icon;
+  const label = silent ? '소리 켜기' : '음소거';
+  muteBtn.title = `${label} · 휠로 볼륨 조절`;
+  muteBtn.setAttribute('aria-label', label);
+  muteBtn.setAttribute('aria-pressed', String(silent));
+  volumeBox.classList.toggle('muted', silent);
+  if (!draggingVolume) volumeSlider.value = String(volume);
+  volumeSlider.title = `볼륨 ${volume}%`;
+  volumeSlider.style.setProperty('--fill', `${muted ? 0 : volume}%`);
+}
+
+const setVolume = (volume: number) => {
+  const v = Math.round(Math.min(VOLUME_MAX, Math.max(0, volume)));
+  volumeSlider.style.setProperty('--fill', `${v}%`);
+  api.send({ type: 'set-settings', settings: { volume: v, muted: false } });
+};
+
 function render(state: UiState) {
   current = state;
+  renderVolume(state.settings);
   if (!editingGroupId) renderTabs(state);
 
   for (const btn of layoutToggle.querySelectorAll<HTMLButtonElement>('button')) {
@@ -148,6 +185,26 @@ layoutToggle.addEventListener('click', (e) => {
   const layout = (e.target as HTMLElement).closest('button')?.dataset.layout;
   if (layout === 'grid' || layout === 'focus') api.send({ type: 'set-layout', layout });
 });
+
+muteBtn.addEventListener('click', () => {
+  if (!current) return;
+  const { volume, muted } = current.settings;
+  if (muted || volume === 0) api.send({ type: 'set-settings', settings: { muted: false, volume: volume || UNMUTE_VOLUME } });
+  else api.send({ type: 'set-settings', settings: { muted: true } });
+});
+volumeSlider.addEventListener('pointerdown', () => (draggingVolume = true));
+volumeSlider.addEventListener('pointerup', () => (draggingVolume = false));
+volumeSlider.addEventListener('lostpointercapture', () => (draggingVolume = false));
+volumeSlider.addEventListener('input', () => setVolume(Number(volumeSlider.value)));
+volumeBox.addEventListener(
+  'wheel',
+  (e) => {
+    if (!current || e.deltaY === 0) return;
+    e.preventDefault();
+    setVolume(current.settings.volume + (e.deltaY < 0 ? VOLUME_STEP : -VOLUME_STEP));
+  },
+  { passive: false },
+);
 
 loginBtn.addEventListener('click', () => api.send({ type: current?.loggedIn ? 'logout' : 'login' }));
 panelBtn.addEventListener('click', () => api.send({ type: 'toggle-panel' }));

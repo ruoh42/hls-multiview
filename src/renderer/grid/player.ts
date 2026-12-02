@@ -183,6 +183,7 @@ class TilePlayer {
     const video = this.video;
     if (!video) return;
     video.muted = this.tile.muted;
+    video.volume = this.tile.volume;
   }
 
   private applyQuality(initial = false): void {

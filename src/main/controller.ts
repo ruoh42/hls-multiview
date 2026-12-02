@@ -15,6 +15,7 @@ import { AccountFeeds } from '../core/account';
 import { parseChannelInput } from '../core/channel';
 import { GroupsModel } from '../core/groups';
 import { focusLayout, gridLayout, type Rect } from '../core/layout';
+import { volumeGain } from '../core/settings';
 import { StreamManager } from '../core/streams';
 import { Auth } from './auth';
 import { ChatManager } from './chat';
@@ -458,6 +459,7 @@ export class Controller {
       focusLayout: this.model.layout === 'focus',
       qualityPenalty: this.qualityPenalty,
       maxQuality: this.settings.maxQuality,
+      volume: volumeGain(this.settings),
     });
   }
 
