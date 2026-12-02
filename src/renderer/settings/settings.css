@@ -140,15 +140,6 @@ input[type='number'] {
   cursor: default;
 }
 
-.segmented {
-  display: flex;
-  flex: none;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--surface);
-}
-
 .segmented label {
   padding: 4px 10px;
   border-radius: 6px;

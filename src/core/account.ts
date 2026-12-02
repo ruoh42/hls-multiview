@@ -47,7 +47,7 @@ const viewers = (item: Obj): number => {
   return typeof n === 'number' ? n : 0;
 };
 
-export function parseFeed(feed: AccountFeed, body: unknown): string[] {
+function parseFeed(feed: AccountFeed, body: unknown): string[] {
   const items = findList(isObj(body) ? body.content : null) ?? [];
   let picked = items;
   if (feed === 'following') {

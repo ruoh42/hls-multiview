@@ -74,6 +74,15 @@ button {
   cursor: pointer;
 }
 
+.segmented {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--surface);
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;

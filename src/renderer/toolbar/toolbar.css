@@ -200,15 +200,6 @@ button.icon {
   min-width: 8px;
 }
 
-.segmented {
-  display: flex;
-  flex: none;
-  gap: 2px;
-  padding: 3px;
-  border-radius: 9px;
-  background: var(--surface);
-}
-
 .segmented button {
   display: grid;
   place-items: center;
