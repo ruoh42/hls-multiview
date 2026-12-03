@@ -25,7 +25,7 @@ import { ResourceMonitor, type Pressure } from './resources';
 import { fetchLiveJson } from './session';
 import { SettingsOverlay } from './settings';
 import { StateSaver, type LoadedState } from './store';
-import { applyTheme, themeBackground } from './theme';
+import { applyTheme, isDarkTheme, themeBackground } from './theme';
 import { runUpdateAction } from './updater';
 import { clampPanelWidth, layoutChrome, PANEL_DEFAULT_WIDTH, setChromeBackground, windowState, type MainWindow } from './window';
 
@@ -68,6 +68,7 @@ export class Controller {
     this.streams = new StreamManager(fetchLiveJson, () => this.schedulePush());
     this.chat = new ChatManager(main.win);
     this.chat.setKeepAlive(this.settings.chatKeepAlive);
+    this.applyChatPrefs();
     this.settingsOverlay = new SettingsOverlay(main.win);
     this.feeds = new AccountFeeds(
       fetchLiveJson,
@@ -271,6 +272,11 @@ export class Controller {
     const color = themeBackground();
     setChromeBackground(this.main, color);
     this.chat.setBackground(color);
+    this.applyChatPrefs();
+  }
+
+  private applyChatPrefs(): void {
+    this.chat.setPrefs({ dark: isDarkTheme(), scale: this.settings.chatScale, cleanBot: this.settings.cleanBot });
   }
 
   private applySettings(partial: Partial<Settings>): void {
@@ -278,6 +284,7 @@ export class Controller {
     const next = { ...prev, ...partial };
     this.settings = next;
     if (next.chatKeepAlive !== prev.chatKeepAlive) this.chat.setKeepAlive(next.chatKeepAlive);
+    this.applyChatPrefs();
     if (next.theme !== prev.theme) applyTheme(next.theme);
     if (!next.autoDegrade && prev.autoDegrade) {
       this.qualityPenalty = 0;

@@ -1,11 +1,43 @@
-import { WebContentsView, type BaseWindow } from 'electron';
+import { WebContentsView, type BaseWindow, type WebContents } from 'electron';
 import { CHZZK_WEB } from '../shared/chzzk';
 import { DEFAULT_SETTINGS } from '../shared/types';
 import type { Rect } from '../core/layout';
 import { allowNaverPopups, blockForeignRedirects, NAVER_WEB_PREFERENCES, openExternal, reloadOnCrash } from './session';
-import { themeBackground } from './theme';
+import { isDarkTheme, themeBackground } from './theme';
 
 const chatUrl = (channelId: string) => `${CHZZK_WEB}/live/${channelId}/chat`;
+
+interface ChatPrefs {
+  dark: boolean;
+  scale: number;
+  cleanBot: boolean;
+}
+
+const storageScript = ({ dark, cleanBot }: ChatPrefs) => `(() => {
+  const want = { theme: '${dark ? 'dark' : 'light'}', cleanbot: '${cleanBot}' };
+  let changed = false;
+  for (const [key, value] of Object.entries(want)) {
+    if (localStorage.getItem(key) === value) continue;
+    localStorage.setItem(key, value);
+    changed = true;
+  }
+  window.dispatchEvent(new StorageEvent('storage', { key: 'theme', newValue: want.theme }));
+  return changed;
+})()`;
+
+const scaleScript = (target: number) => `(async () => {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const button = (dir) => document.querySelector('button[aria-label="채팅 크기 ' + dir + '"]');
+  for (let i = 0; i < 100 && !button('플러스'); i++) await sleep(100);
+  for (let i = 0; i < 10; i++) {
+    const current = parseInt(button('플러스')?.parentElement?.textContent ?? '', 10);
+    if (!current || current === ${target}) return;
+    button(current < ${target} ? '플러스' : '마이너스')?.click();
+    await sleep(50);
+  }
+})()`;
+
+const HIDE_HEADER_CSS = 'div:has(> div > button[aria-label="채팅 크기 플러스"]) { display: none !important; }';
 
 function isSamePage(url: string, home: string): boolean {
   const target = URL.parse(url);
@@ -20,6 +52,7 @@ export class ChatManager {
   private visible = false;
   private bounds: Rect = { x: 0, y: 0, width: 0, height: 0 };
   private keepAlive = DEFAULT_SETTINGS.chatKeepAlive;
+  private prefs: ChatPrefs = { dark: isDarkTheme(), scale: DEFAULT_SETTINGS.chatScale, cleanBot: DEFAULT_SETTINGS.cleanBot };
 
   constructor(private win: BaseWindow) {}
 
@@ -58,8 +91,21 @@ export class ChatManager {
     this.apply();
   }
 
-  setBackground(color: string): void {
-    for (const view of this.views.values()) view.setBackgroundColor(color);
+  setBackground(background: string): void {
+    for (const view of this.views.values()) view.setBackgroundColor(background);
+  }
+
+  setPrefs(prefs: ChatPrefs): void {
+    const prev = this.prefs;
+    this.prefs = prefs;
+    for (const { webContents: wc } of this.views.values()) {
+      if (prefs.cleanBot !== prev.cleanBot) {
+        void this.syncStorage(wc).then(() => !wc.isDestroyed() && wc.reload());
+        continue;
+      }
+      if (prefs.dark !== prev.dark) void this.syncStorage(wc);
+      if (prefs.scale !== prev.scale) void this.run(wc, scaleScript(prefs.scale));
+    }
   }
 
   reloadAll(): void {
@@ -89,12 +135,28 @@ export class ChatManager {
     });
     blockForeignRedirects(wc);
     allowNaverPopups(wc, this.win);
+    wc.on('dom-ready', () => {
+      void wc.insertCSS(HIDE_HEADER_CSS).catch(() => {});
+      void this.syncStorage(wc).then((changed) => {
+        if (changed) wc.reload();
+        else void this.run(wc, scaleScript(this.prefs.scale));
+      });
+    });
     reloadOnCrash(wc);
 
     view.setVisible(false);
     this.win.contentView.addChildView(view);
     void wc.loadURL(home);
     return view;
+  }
+
+  private async syncStorage(wc: WebContents): Promise<boolean> {
+    return (await this.run(wc, storageScript(this.prefs))) === true;
+  }
+
+  private async run(wc: WebContents, script: string): Promise<unknown> {
+    if (wc.isDestroyed()) return null;
+    return wc.executeJavaScript(script).catch(() => null);
   }
 
   private close(channelId: string): void {

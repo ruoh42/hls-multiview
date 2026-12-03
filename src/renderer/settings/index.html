@@ -55,10 +55,35 @@
             </span>
             <input type="checkbox" name="autoDegrade" />
           </label>
+        </section>
+
+        <section>
+          <h2>채팅</h2>
+          <div class="row">
+            <span>
+              <strong id="chatScale-label">채팅창 크기</strong>
+            </span>
+            <div class="stepper" role="group" aria-labelledby="chatScale-label">
+              <button type="button" data-step="-1" aria-label="채팅 크기 줄이기">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /></svg>
+              </button>
+              <output id="chatScale">100%</output>
+              <button type="button" data-step="1" aria-label="채팅 크기 키우기">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12" /><path d="M12 6v12" /></svg>
+              </button>
+            </div>
+          </div>
+          <label class="row">
+            <span>
+              <strong>클린봇</strong>
+              <small>부적절한 채팅을 가립니다. 설정 변경 시 새로고침 됩니다.</small>
+            </span>
+            <input type="checkbox" name="cleanBot" />
+          </label>
           <label class="row">
             <span>
               <strong>열어둘 채팅 수</strong>
-              <small>최근 본 채팅을 열어 두어 탭 전환이 바로 됩니다. 많을수록 메모리를 더 씁니다.</small>
+              <small>최근 본 채팅을 열어 두어 탭 전환이 바로 됩니다.</small>
             </span>
             <input type="number" name="chatKeepAlive" min="1" max="10" step="1" />
           </label>

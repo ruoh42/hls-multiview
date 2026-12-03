@@ -136,8 +136,55 @@ input[type='number'] {
   background: var(--surface);
 }
 
-.row:has(.segmented) {
+.row:has(.segmented),
+.row:has(.stepper) {
   cursor: default;
+}
+
+.stepper {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: var(--control);
+  padding: 3px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.stepper button {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: var(--pill);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--text-dim);
+}
+
+.stepper button:hover:enabled {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.stepper button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.stepper svg {
+  width: 14px;
+  height: 14px;
+}
+
+.stepper output {
+  min-width: 44px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .segmented label {
