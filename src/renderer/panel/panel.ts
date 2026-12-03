@@ -22,8 +22,7 @@ const STATUS_LABEL: Record<StreamStatus, string> = {
 
 const svg = (body: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 const ICON = {
-  soundOn: svg('<path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>'),
-  main: svg('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/><path d="M15 12h6"/>'),
+  eye: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   reload: svg('<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>'),
   close: svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
 };
@@ -45,19 +44,12 @@ function iconButton(icon: string, label: string, onClick: () => void): HTMLButto
 }
 
 function streamText(s: StreamInfo): HTMLDivElement {
-  const badge = document.createElement('span');
-  badge.className = 'badge';
-  badge.dataset.status = s.status;
-  badge.textContent = STATUS_LABEL[s.status];
-  const nameText = document.createElement('span');
-  nameText.textContent = displayName(s);
   const name = document.createElement('div');
   name.className = 'stream-name';
-  name.append(badge, nameText);
+  name.textContent = displayName(s);
   const title = document.createElement('div');
   title.className = 'stream-title';
-  title.textContent = s.title ?? '';
-  title.title = s.title ?? '';
+  title.textContent = s.status === 'live' ? (s.title ?? '') : STATUS_LABEL[s.status];
   const text = document.createElement('div');
   text.className = 'stream-text';
   text.append(name, title);
@@ -76,42 +68,40 @@ function chatTab(s: StreamInfo, selected: boolean, onClick: () => void): HTMLBut
   return btn;
 }
 
-function soundMarker(s: StreamInfo): HTMLSpanElement {
+const viewerFormat = new Intl.NumberFormat('ko-KR');
+
+function viewerCount(s: StreamInfo): HTMLSpanElement {
   const el = document.createElement('span');
-  el.className = 'sound-marker';
-  if (!s.muted) {
-    el.innerHTML = ICON.soundOn;
-    el.title = '소리 나는 방송';
-    el.setAttribute('aria-label', '소리 나는 방송');
+  el.className = 'viewers';
+  if (s.status === 'live' && s.viewers !== null) {
+    const count = viewerFormat.format(s.viewers);
+    el.innerHTML = ICON.eye;
+    el.append(count);
+    el.setAttribute('aria-label', `시청자 ${count}명`);
   }
   return el;
 }
 
 const send = (action: StreamAction, channelId: string) => () => api.send({ type: 'stream', action, channelId });
+const watch = (channelId: string) => () => api.send({ type: 'select-chat', channelId, open: false });
 const openChat = (channelId: string) => () => api.send({ type: 'select-chat', channelId, open: true });
 
 function row(s: StreamInfo, canRemove: boolean): HTMLLIElement {
   const li = document.createElement('li');
   li.className = 'stream' + (s.isMain ? ' is-main' : '');
+  li.dataset.status = s.status;
 
-  const main = iconButton(ICON.main, '크게 보기', send('promote', s.channelId));
-  main.setAttribute('aria-pressed', String(s.isMain));
   const actions = document.createElement('div');
   actions.className = 'stream-actions';
-  actions.append(
-    soundMarker(s),
-    main,
-    iconButton(ICON.reload, '새로고침', send('reload', s.channelId)),
-  );
+  actions.append(iconButton(ICON.reload, '새로고침', send('reload', s.channelId)));
   if (canRemove) {
     const close = iconButton(ICON.close, '닫기', send('remove', s.channelId));
     close.classList.add('danger');
     actions.append(close);
   }
 
-  li.append(streamText(s), actions);
-  li.title = '채팅창 열기';
-  li.addEventListener('click', openChat(s.channelId));
+  li.append(streamText(s), viewerCount(s), actions);
+  li.addEventListener('click', watch(s.channelId));
   li.addEventListener('contextmenu', (e) => {
     e.preventDefault();
     api.send({ type: 'stream', action: 'menu', channelId: s.channelId });
@@ -119,15 +109,25 @@ function row(s: StreamInfo, canRemove: boolean): HTMLLIElement {
   return li;
 }
 
+const nameOf = (s: StreamInfo) => s.name ?? s.channelId;
+const byName = (a: StreamInfo, b: StreamInfo) => nameOf(a).localeCompare(nameOf(b), 'ko');
+const listOrder = (streams: StreamInfo[]) =>
+  [...streams].sort((a, b) => {
+    if (a.viewers !== null && b.viewers !== null) return b.viewers - a.viewers || byName(a, b);
+    if (a.viewers !== null || b.viewers !== null) return a.viewers !== null ? -1 : 1;
+    return byName(a, b);
+  });
+
 function render(state: UiState) {
   document.body.dataset.tab = state.panelTab;
   for (const btn of tabButtons) btn.setAttribute('aria-selected', String(btn.dataset.tab === state.panelTab));
 
-  list.replaceChildren(...state.streams.map((s) => row(s, state.canRemove)));
+  const streams = listOrder(state.streams);
+  list.replaceChildren(...streams.map((s) => row(s, state.canRemove)));
   empty.hidden = state.streams.length > 0;
   empty.textContent = emptyMessage(state);
 
-  chatTabs.replaceChildren(...state.streams.map((s) => chatTab(s, s.channelId === state.chatChannel, openChat(s.channelId))));
+  chatTabs.replaceChildren(...streams.map((s) => chatTab(s, s.channelId === state.chatChannel, openChat(s.channelId))));
   chatTabs.querySelector<HTMLElement>('[aria-selected="true"]')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
 }
 

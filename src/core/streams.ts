@@ -54,14 +54,14 @@ export class StreamManager {
     });
   }
 
-  info(channelId: string, audioChannel: string | null) {
+  info(channelId: string) {
     const entry = this.entries.get(channelId);
     const live = this.live.get(channelId);
     return {
       name: live?.name ?? null,
       title: live?.title ?? null,
+      viewers: live?.viewers ?? null,
       status: entry ? this.statusOf(entry) : ('loading' as const),
-      muted: channelId !== audioChannel,
     };
   }
 

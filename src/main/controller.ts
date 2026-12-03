@@ -144,7 +144,6 @@ export class Controller {
 
   uiState(): UiState {
     const main = this.model.focusedMain();
-    const audio = this.audioChannel();
     return {
       groups: this.model.groups.map(({ id, name }) => ({ id, name })),
       scope: this.model.scope,
@@ -152,7 +151,7 @@ export class Controller {
       loggedIn: this.auth.loggedIn,
       streams: this.model.orderedChannels().map((channelId) => ({
         channelId,
-        ...this.streams.info(channelId, audio),
+        ...this.streams.info(channelId),
         isMain: channelId === main,
       })),
       panelOpen: this.panelOpen,
@@ -302,9 +301,13 @@ export class Controller {
     this.pushState();
   }
 
-  private selectChat(channelId: string, open: boolean): void {
+  private selectChat(channelId: string, open: boolean, watch = true): void {
     if (!this.model.visibleChannels().includes(channelId)) return;
     this.chatChannel = channelId;
+    if (watch && this.model.layout !== 'grid') {
+      this.model.mainChannel = channelId;
+      this.streams.wake(channelId);
+    }
     if (open) {
       this.panelOpen = true;
       this.panelTab = 'chat';
@@ -353,6 +356,7 @@ export class Controller {
         return this.streams.wake(channelId);
       case 'promote':
         this.model.mainChannel = channelId;
+        this.chatChannel = channelId;
         if (this.model.layout === 'grid') this.model.layout = 'focus';
         this.refresh();
         return this.streams.wake(channelId);
@@ -388,7 +392,7 @@ export class Controller {
       : [];
     Menu.buildFromTemplate([
       { label: '크게 보기', click: () => this.streamAction('promote', channelId) },
-      { label: '채팅창 열기', click: () => this.selectChat(channelId, true) },
+      { label: '채팅창 열기', click: () => this.selectChat(channelId, true, false) },
       { label: '새로고침', click: () => this.streamAction('reload', channelId) },
       { type: 'separator' },
       { label: '그룹', submenu: groupItems },

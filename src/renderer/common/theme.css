@@ -17,11 +17,6 @@
   --accent: #18181b;
   --accent-text: #ffffff;
   --danger: #dc2626;
-  --live: #e5484d;
-  --warn: #f5a524;
-  --warn-text: #18181b;
-  --idle: #e4e4e7;
-  --idle-text: #3f3f46;
   --shadow: 0 12px 40px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.06);
   --bar: 44px;
   --edge: 12px;
@@ -43,8 +38,6 @@
     --accent: #fafafa;
     --accent-text: #0e0e10;
     --danger: #f87171;
-    --idle: #27272a;
-    --idle-text: #d4d4d8;
     --shadow: 0 16px 48px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.08);
   }
 }

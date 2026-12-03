@@ -50,13 +50,10 @@ const viewers = (item: Obj): number => {
 
 function parseFeed(feed: AccountFeed, body: unknown): string[] {
   const items = findList(isObj(body) ? body.content : null) ?? [];
-  let picked = items;
-  if (feed === 'following') {
-    const flags = items.map(liveFlag);
-    if (flags.some((f) => f !== undefined)) picked = items.filter((_, i) => flags[i] === true);
-    else if (items.length) console.warn('[account] 팔로잉 응답에서 방송 상태를 찾지 못해 전체를 표시합니다', Object.keys(items[0]));
-    picked = [...picked].sort((a, b) => viewers(b) - viewers(a));
-  }
+  const picked =
+    feed === 'following'
+      ? [...items.filter((x) => liveFlag(x) === true).sort((a, b) => viewers(b) - viewers(a)), ...items.filter((x) => liveFlag(x) !== true)]
+      : items;
   return [...new Set(picked.map(channelOf).filter((id): id is string => id !== null))];
 }
 

@@ -10,6 +10,7 @@ interface LiveInfo {
   state: LiveState;
   name: string | null;
   title: string | null;
+  viewers: number | null;
   url: string | null;
   fetchedAt: number;
 }
@@ -25,11 +26,12 @@ async function fetchLive(fetchJson: JsonFetcher, channelId: string): Promise<Liv
   const body = (await fetchJson(LIVE_API(channelId))) as { content?: Record<string, unknown> | null };
   const c = body.content;
   const now = Date.now();
-  if (!c) return { state: 'offline', name: null, title: null, url: null, fetchedAt: now };
+  if (!c) return { state: 'offline', name: null, title: null, viewers: null, url: null, fetchedAt: now };
 
   const name = ((c.channel as { channelName?: string } | undefined)?.channelName ?? null) || null;
   const title = (c.liveTitle as string | undefined) ?? null;
-  if (c.status !== 'OPEN') return { state: 'offline', name, title, url: null, fetchedAt: now };
+  if (c.status !== 'OPEN') return { state: 'offline', name, title, viewers: null, url: null, fetchedAt: now };
+  const viewers = typeof c.concurrentUserCount === 'number' ? c.concurrentUserCount : null;
 
   let url: string | null = null;
   try {
@@ -40,7 +42,7 @@ async function fetchLive(fetchJson: JsonFetcher, channelId: string): Promise<Liv
   } catch {
     url = null;
   }
-  return { state: url ? 'live' : 'restricted', name, title, url, fetchedAt: now };
+  return { state: url ? 'live' : 'restricted', name, title, viewers, url, fetchedAt: now };
 }
 
 export class LiveInfoService {
@@ -117,7 +119,7 @@ export class LiveInfoService {
 
     if (!next) {
       this.due.set(channelId, Date.now() + ERROR_RETRY_MS);
-      if (!this.info.has(channelId)) this.emit(channelId, { state: 'error', name: null, title: null, url: null, fetchedAt: Date.now() });
+      if (!this.info.has(channelId)) this.emit(channelId, { state: 'error', name: null, title: null, viewers: null, url: null, fetchedAt: Date.now() });
       return;
     }
     const wait = next.state === 'live' ? LIVE_REFRESH_MS : OFFLINE_REFRESH_MS;

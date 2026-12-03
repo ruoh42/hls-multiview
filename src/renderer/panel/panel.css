@@ -89,8 +89,11 @@ body:not([data-tab='chat']) .chat-tabs {
 }
 
 .stream-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   margin: 0;
-  padding: 6px;
+  padding: 8px var(--edge);
   list-style: none;
 }
 
@@ -98,72 +101,81 @@ body:not([data-tab='chat']) .chat-tabs {
   display: grid;
   grid-template-columns: 1fr auto;
   align-items: center;
-  gap: 4px 8px;
-  padding: 8px 6px 8px 10px;
-  border-radius: 9px;
+  gap: 12px;
+  min-height: 60px;
+  padding: 10px 8px 10px 12px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
 .stream.is-main {
   background: var(--surface);
-  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .stream-text {
   min-width: 0;
 }
 
-.stream-name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 600;
-}
-
-.stream-name span,
+.stream-name,
 .stream-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.stream-name {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.stream:not([data-status='live']) .stream-name {
+  color: var(--text-dim);
+}
+
 .stream-title {
-  margin-top: 2px;
+  margin-top: 4px;
   color: var(--text-dim);
   font-size: 12px;
+  line-height: 1.3;
 }
 
-.badge {
-  flex: none;
-  padding: 1px 5px;
-  border-radius: 4px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+.viewers,
+.stream-actions {
+  grid-row: 1;
+  grid-column: 2;
+  justify-self: end;
+}
+
+.viewers {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   color: var(--text-dim);
-  background: var(--surface-hover);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
-.badge[data-status='live'] {
-  color: #fff;
-  background: var(--live);
-}
-
-.badge[data-status='error'],
-.badge[data-status='restricted'] {
-  color: var(--warn-text);
-  background: var(--warn);
-}
-
-.badge[data-status='sleeping'] {
-  color: var(--idle-text);
-  background: var(--idle);
+.viewers svg {
+  width: 14px;
+  height: 14px;
 }
 
 .stream-actions {
   display: flex;
   align-items: center;
   gap: 2px;
+  visibility: hidden;
+}
+
+.stream:hover .stream-actions,
+.stream:focus-within .stream-actions {
+  visibility: visible;
+}
+
+.stream:hover .viewers,
+.stream:focus-within .viewers {
+  visibility: hidden;
 }
 
 .icon-btn {
@@ -178,20 +190,7 @@ body:not([data-tab='chat']) .chat-tabs {
   color: var(--text-dim);
 }
 
-.icon-btn[aria-pressed='true'] {
-  color: var(--accent);
-}
-
-.sound-marker {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  color: var(--accent);
-}
-
-.icon-btn svg,
-.sound-marker svg {
+.icon-btn svg {
   width: 16px;
   height: 16px;
   fill: none;

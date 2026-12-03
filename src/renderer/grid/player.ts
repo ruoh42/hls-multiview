@@ -67,8 +67,10 @@ class TilePlayer {
     this.el.addEventListener('click', () => {
       const t = this.tile;
       if (t.status === 'sleeping') send({ type: 'stream', action: 'wake', channelId: t.channelId });
-      else if (t.promoteOnClick) send({ type: 'stream', action: 'promote', channelId: t.channelId });
-      else send({ type: 'select-chat', channelId: t.channelId, open: false });
+      else {
+        if (t.promoteOnClick) send({ type: 'stream', action: 'promote', channelId: t.channelId });
+        send({ type: 'select-chat', channelId: t.channelId, open: false });
+      }
     });
     this.el.addEventListener('dblclick', () => send({ type: 'stream', action: 'toggle-single', channelId: this.tile.channelId }));
     this.el.addEventListener('contextmenu', (e) => {

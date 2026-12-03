@@ -2,7 +2,7 @@ import type { UiState } from '../../shared/ipc';
 import type { AccountFeed } from '../../shared/types';
 
 const FEED_TEXT: Record<AccountFeed, { name: string; empty: string }> = {
-  following: { name: '팔로잉', empty: '방송 중인 팔로잉 채널이 없습니다.' },
+  following: { name: '팔로잉', empty: '팔로잉 중인 채널이 없습니다.' },
   subscribed: { name: '구독', empty: '구독 중인 채널이 없습니다.' },
 };
 

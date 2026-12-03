@@ -68,8 +68,8 @@ export interface StreamInfo {
   channelId: string;
   name: string | null;
   title: string | null;
+  viewers: number | null;
   status: StreamStatus;
-  muted: boolean;
   isMain: boolean;
 }
 
