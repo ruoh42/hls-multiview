@@ -64,7 +64,7 @@ function parseCommand(c: unknown): UiCommand | null {
     case 'panel-reset-width':
     case 'new-group':
     case 'login':
-    case 'logout':
+    case 'account-menu':
     case 'open-settings':
     case 'close-settings':
     case 'update-action':

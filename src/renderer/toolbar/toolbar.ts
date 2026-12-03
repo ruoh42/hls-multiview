@@ -1,5 +1,5 @@
 import type { UiState, UpdateStatus } from '../../shared/ipc';
-import { ACCOUNT_FEEDS, GROUP_NAME_MAX, VOLUME_MAX, includes, type FixedScope } from '../../shared/types';
+import { ACCOUNT_FEEDS, GROUP_NAME_MAX, VOLUME_MAX, includes, type Account, type FixedScope } from '../../shared/types';
 import { toggleScope } from '../../core/groups';
 import { api } from '../common/api';
 
@@ -9,6 +9,7 @@ const addForm = $<HTMLFormElement>('add-form');
 const channelInput = $<HTMLInputElement>('channel-input');
 const layoutToggle = $<HTMLElement>('layout-toggle');
 const loginBtn = $<HTMLButtonElement>('login-btn');
+const accountBtn = $<HTMLButtonElement>('account-btn');
 const settingsBtn = $<HTMLButtonElement>('settings-btn');
 const updateBtn = $<HTMLButtonElement>('update-btn');
 const volumeBox = $<HTMLDivElement>('volume');
@@ -153,7 +154,32 @@ function render(state: UiState) {
     btn.setAttribute('aria-checked', String(btn.dataset.layout === state.layout));
   }
 
-  loginBtn.textContent = state.loggedIn ? '로그아웃' : '로그인';
+  loginBtn.hidden = state.loggedIn;
+  accountBtn.hidden = !state.loggedIn;
+  if (state.loggedIn) renderAccount(state.account);
+}
+
+let accountKey = '';
+
+function renderAccount(account: Account | null) {
+  const name = account?.nickname ?? '내 계정';
+  const key = `${name}\n${account?.profileImageUrl ?? ''}`;
+  if (key === accountKey) return;
+  accountKey = key;
+  const avatar = document.createElement(account?.profileImageUrl ? 'img' : 'span');
+  avatar.className = 'avatar';
+  if (avatar instanceof HTMLImageElement) {
+    avatar.src = account!.profileImageUrl!;
+    avatar.alt = '';
+    avatar.referrerPolicy = 'no-referrer';
+  } else {
+    avatar.textContent = name.slice(0, 1);
+  }
+  const label = document.createElement('span');
+  label.className = 'account-name';
+  label.textContent = name;
+  accountBtn.replaceChildren(avatar, label);
+  accountBtn.setAttribute('aria-label', `${name} · 계정 메뉴`);
 }
 
 addForm.addEventListener('submit', (e) => {
@@ -189,7 +215,8 @@ volumeBox.addEventListener(
   { passive: false },
 );
 
-loginBtn.addEventListener('click', () => api.send({ type: current?.loggedIn ? 'logout' : 'login' }));
+loginBtn.addEventListener('click', () => api.send({ type: 'login' }));
+accountBtn.addEventListener('click', () => api.send({ type: 'account-menu' }));
 settingsBtn.addEventListener('click', () => api.send({ type: 'open-settings' }));
 
 let noticeTimer = 0;

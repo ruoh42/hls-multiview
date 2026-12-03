@@ -1,4 +1,5 @@
 import type {
+  Account,
   AccountFeed,
   FeedStatus,
   Group,
@@ -44,6 +45,7 @@ export interface UiState {
   chatChannel: string | null;
   settings: Settings;
   fullScreen: boolean;
+  account: Account | null;
   canRemove: boolean;
   feedStatus: Record<AccountFeed, FeedStatus>;
 }
@@ -64,7 +66,7 @@ export type UiCommand =
   | { type: 'group-menu'; groupId: string }
   | { type: 'rename-group'; groupId: string; name: string }
   | { type: 'login' }
-  | { type: 'logout' }
+  | { type: 'account-menu' }
   | { type: 'open-settings' }
   | { type: 'close-settings' }
   | { type: 'update-action' }

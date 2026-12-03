@@ -1,4 +1,4 @@
-import { ACCOUNT_FEEDS, isObj, type AccountFeed, type FeedStatus, type Obj } from '../shared/types';
+import { ACCOUNT_FEEDS, isObj, type Account, type AccountFeed, type FeedStatus, type Obj } from '../shared/types';
 import { CHZZK_API } from '../shared/chzzk';
 import { isChannelId } from './channel';
 import type { JsonFetcher } from './live';
@@ -137,4 +137,13 @@ export class AccountFeeds {
       this.onStatus();
     }
   }
+}
+
+const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
+
+export function parseUserStatus(body: unknown): Account | null {
+  const content = isObj(body) && isObj(body.content) ? body.content : null;
+  if (!content?.loggedIn) return null;
+  const image = str(content.profileImageUrl);
+  return { nickname: str(content.nickname), profileImageUrl: image && URL.parse(image)?.protocol === 'https:' ? image : null };
 }

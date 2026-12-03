@@ -1,4 +1,5 @@
 import { dialog, Menu, nativeTheme, screen, type MenuItemConstructorOptions } from 'electron';
+import { USER_STATUS_URL } from '../shared/chzzk';
 import { IPC, type UiCommand, type UiState } from '../shared/ipc';
 import {
   ACCOUNT_FEEDS,
@@ -9,9 +10,10 @@ import {
   type Settings,
   type StreamAction,
   type Tile,
+  type Account,
   type WindowAction,
 } from '../shared/types';
-import { AccountFeeds } from '../core/account';
+import { AccountFeeds, parseUserStatus } from '../core/account';
 import { parseChannelInput } from '../core/channel';
 import { GroupsModel } from '../core/groups';
 import { focusLayout, gridLayout, type Rect } from '../core/layout';
@@ -45,6 +47,7 @@ export class Controller {
   private panelTab: PanelTab = 'list';
   private panelWidth = PANEL_DEFAULT_WIDTH;
   private chatChannel: string | null = null;
+  private account: Account | null = null;
   private settings: Settings = DEFAULT_SETTINGS;
   private settingsOverlay: SettingsOverlay;
   private resize: { startX: number; startWidth: number; poll: NodeJS.Timeout; startedAt: number } | null = null;
@@ -79,10 +82,12 @@ export class Controller {
       this.streams.refreshAll();
       this.chat.reloadAll();
       if (!loggedIn) this.leaveAccountFeed();
+      void this.loadAccount();
       this.pushState();
     });
     void this.auth.ready.then(() => {
       if (!this.auth.loggedIn) this.leaveAccountFeed();
+      void this.loadAccount();
     });
     this.monitor = new ResourceMonitor((pressure) => this.onPressure(pressure));
     main.win.on('close', () => {
@@ -152,6 +157,7 @@ export class Controller {
       chatChannel: this.chatChannel,
       settings: this.settings,
       fullScreen: this.main.win.isFullScreen(),
+      account: this.auth.loggedIn ? this.account : null,
       canRemove: this.model.canRemove(),
       feedStatus: { ...this.feeds.status },
     };
@@ -193,8 +199,8 @@ export class Controller {
         return;
       case 'login':
         return this.auth.openLoginWindow(this.main.win);
-      case 'logout':
-        return void this.auth.logout();
+      case 'account-menu':
+        return this.showAccountMenu();
       case 'toggle-panel':
         this.panelOpen = !this.panelOpen;
         return this.refresh();
@@ -221,6 +227,27 @@ export class Controller {
       case 'update-action':
         return runUpdateAction();
     }
+  }
+
+  private async loadAccount(): Promise<void> {
+    if (!this.auth.loggedIn) {
+      this.account = null;
+      return;
+    }
+    try {
+      this.account = parseUserStatus(await fetchLiveJson(USER_STATUS_URL));
+    } catch {
+      this.account = null;
+    }
+    this.pushState();
+  }
+
+  private showAccountMenu(): void {
+    const name = this.account?.nickname;
+    Menu.buildFromTemplate([
+      ...(name ? [{ label: name, enabled: false }, { type: 'separator' as const }] : []),
+      { label: '로그아웃', click: () => void this.auth.logout() },
+    ]).popup({ window: this.main.win });
   }
 
   private leaveAccountFeed(): void {

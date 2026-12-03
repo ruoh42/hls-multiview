@@ -1,6 +1,8 @@
 import { app, session, shell, type BaseWindow, type Session, type WebContents, type WebPreferences } from 'electron';
 import path from 'node:path';
-import { CHZZK_API } from '../shared/chzzk';
+import { CHZZK_API, USER_STATUS_URL } from '../shared/chzzk';
+
+const FETCH_ORIGINS = new Set([CHZZK_API, new URL(USER_STATUS_URL).origin]);
 
 export const CHZZK_PARTITION = 'persist:chzzk';
 
@@ -99,7 +101,7 @@ export function setupChzzkSession(): void {
 }
 
 export async function fetchLiveJson(url: string): Promise<unknown> {
-  if (new URL(url).origin !== CHZZK_API) throw new Error(`blocked: ${url}`);
+  if (!FETCH_ORIGINS.has(new URL(url).origin)) throw new Error(`blocked: ${url}`);
   const res = await session.fromPartition(CHZZK_PARTITION).fetch(url, { credentials: 'include' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
