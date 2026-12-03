@@ -43,10 +43,10 @@ let focusIcon = '';
 const VOLUME_STEP = 5;
 const UNMUTE_VOLUME = 50;
 
-const FIXED_TABS: { kind: FixedScope; label: string; title: string }[] = [
-  { kind: 'recent', label: '최근', title: '최근 시청한 방송' },
-  { kind: 'following', label: '팔로잉', title: '팔로잉 채널' },
-  { kind: 'subscribed', label: '구독', title: '구독 중인 채널' },
+const FIXED_TABS: { kind: FixedScope; label: string }[] = [
+  { kind: 'recent', label: '최근' },
+  { kind: 'following', label: '팔로잉' },
+  { kind: 'subscribed', label: '구독' },
 ];
 
 document.documentElement.dataset.platform = api.platform;
@@ -68,12 +68,11 @@ function renderTabs(state: UiState) {
   const divider = document.createElement('span');
   divider.className = 'tab-divider';
   tabs.replaceChildren(
-    ...FIXED_TABS.map(({ kind, label, title }) => {
+    ...FIXED_TABS.map(({ kind, label }) => {
       const locked = includes(ACCOUNT_FEEDS, kind) && !state.loggedIn;
       const btn = tabButton(label, scope.kind === kind, () => {
         if (!locked) api.send({ type: 'select-scope', scope: { kind } });
       });
-      btn.title = locked ? `${title} · 로그인 후 사용할 수 있습니다` : title;
       if (locked) btn.setAttribute('aria-disabled', 'true');
       return btn;
     }),
@@ -83,7 +82,6 @@ function renderTabs(state: UiState) {
         api.send({ type: 'select-scope', scope: e.metaKey || e.ctrlKey ? toggleScope(scope, g.id) : { kind: 'groups', groupIds: [g.id] } }),
       );
       btn.dataset.groupId = g.id;
-      btn.title = 'Cmd/Ctrl+클릭: 여러 그룹 함께 보기 · 우클릭: 이름 변경/삭제 · 더블클릭: 이름 변경';
       btn.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         api.send({ type: 'group-menu', groupId: g.id });
@@ -94,7 +92,7 @@ function renderTabs(state: UiState) {
   );
   const newGroup = tabButton('+', false, () => api.send({ type: 'new-group' }));
   newGroup.className = 'new-group';
-  newGroup.title = '새 그룹';
+  newGroup.setAttribute('aria-label', '새 그룹');
   newGroup.removeAttribute('aria-pressed');
   tabs.append(newGroup);
 }
@@ -139,12 +137,10 @@ function renderVolume({ volume, muted }: UiState['settings']) {
   const icon = silent ? VOLUME_ICONS.off : volume < VOLUME_MAX / 2 ? VOLUME_ICONS.low : VOLUME_ICONS.high;
   if (icon !== volumeIcon) muteBtn.innerHTML = volumeIcon = icon;
   const label = silent ? '소리 켜기' : '음소거';
-  muteBtn.title = `${label} · 휠로 볼륨 조절`;
   muteBtn.setAttribute('aria-label', label);
   muteBtn.setAttribute('aria-pressed', String(silent));
   volumeBox.classList.toggle('muted', silent);
   if (!draggingVolume) volumeSlider.value = String(volume);
-  volumeSlider.title = `볼륨 ${volume}%`;
   volumeSlider.style.setProperty('--fill', `${muted ? 0 : volume}%`);
 }
 
@@ -241,20 +237,20 @@ api.onNotice((message) => {
   }, Math.max(2500, message.length * 120));
 });
 
-function updateView(s: UpdateStatus): { icon: string; label: string; title: string } | null {
+function updateView(s: UpdateStatus): { icon: string; label: string } | null {
   switch (s.phase) {
     case 'idle':
       return null;
     case 'downloading':
-      return { icon: RING_ICON, label: `업데이트 받는 중 ${s.percent}%`, title: `${s.version} 내려받는 중` };
+      return { icon: RING_ICON, label: `업데이트 받는 중 ${s.percent}%` };
     case 'available':
-      return { icon: DOWNLOAD_ICON, label: `새 버전 ${s.version}`, title: '설치 파일 내려받기' };
+      return { icon: DOWNLOAD_ICON, label: `새 버전 ${s.version} 받기` };
     case 'ready':
-      return { icon: RESTART_ICON, label: '재시작해서 업데이트', title: `${s.version} 설치 준비 완료 · 누르면 앱이 닫히고 설치 후 다시 열려요` };
+      return { icon: RESTART_ICON, label: '재시작해서 업데이트' };
     case 'installing':
-      return { icon: SPIN_ICON, label: '설치 후 곧 다시 열려요', title: `${s.version} 설치 중` };
+      return { icon: SPIN_ICON, label: '설치 후 곧 다시 열려요' };
     case 'updated':
-      return { icon: CHECK_ICON, label: `${s.version} 업데이트 완료`, title: '새 버전으로 다시 시작했어요' };
+      return { icon: CHECK_ICON, label: `${s.version} 업데이트 완료` };
   }
 }
 
@@ -272,7 +268,6 @@ function renderUpdate(s: UpdateStatus | null) {
     updateBtn.disabled = s.phase !== 'ready' && s.phase !== 'available';
   }
   updateLabel.textContent = view.label;
-  updateBtn.title = view.title;
   if (s.phase === 'downloading') updateBtn.querySelector<SVGElement>('.bar')!.style.strokeDashoffset = String(100 - s.percent);
 }
 

@@ -76,9 +76,11 @@ button {
 .segmented {
   display: flex;
   flex: none;
+  align-items: center;
   gap: 2px;
+  height: var(--control);
   padding: 3px;
-  border-radius: 9px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 

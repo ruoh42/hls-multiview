@@ -1,35 +1,33 @@
 .panel-header {
   display: flex;
   flex: none;
-  height: 44px;
-  align-items: flex-end;
+  height: var(--bar);
+  align-items: center;
   justify-content: space-between;
-  padding: 0 10px;
+  padding: 0 var(--edge);
   border-bottom: 1px solid var(--border);
 }
 
-.panel-tabs {
-  display: flex;
-  gap: 4px;
-}
-
 .panel-tabs button {
-  padding: 6px 10px 9px;
-  font-weight: 500;
+  height: var(--pill);
+  padding: 0 12px;
   border: none;
-  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--text-dim);
+  font-weight: 500;
+}
+
+.panel-tabs button:hover {
+  color: var(--text);
 }
 
 .panel-tabs button[aria-selected='true'] {
-  color: var(--text);
-  font-weight: 600;
-  border-bottom-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 .icon-btn.panel-close {
-  align-self: center;
   width: var(--control);
   height: var(--control);
   border-radius: var(--radius);
@@ -38,9 +36,10 @@
 .chat-tabs {
   display: flex;
   flex: none;
+  align-items: center;
   gap: 4px;
-  height: 44px;
-  padding: 8px 10px;
+  height: var(--bar);
+  padding: 0 var(--edge);
   overflow-x: auto;
   border-bottom: 1px solid var(--border);
   scrollbar-width: none;
@@ -57,10 +56,11 @@ body:not([data-tab='chat']) .chat-tabs {
 .chat-tabs button {
   flex: none;
   max-width: 140px;
-  padding: 0 11px;
+  height: var(--control);
+  padding: 0 12px;
   overflow: hidden;
   border: 1px solid var(--border);
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: none;
   font-size: 12px;
   text-overflow: ellipsis;
@@ -185,7 +185,7 @@ body:not([data-tab='chat']) .chat-tabs {
   height: 28px;
   padding: 0;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-pill);
   background: none;
   color: var(--text-dim);
 }
@@ -195,7 +195,6 @@ body:not([data-tab='chat']) .chat-tabs {
   height: 16px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }

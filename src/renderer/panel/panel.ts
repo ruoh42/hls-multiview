@@ -33,7 +33,6 @@ function iconButton(icon: string, label: string, onClick: () => void): HTMLButto
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'icon-btn';
-  btn.title = label;
   btn.setAttribute('aria-label', label);
   btn.innerHTML = icon;
   btn.addEventListener('click', (e) => {
@@ -63,7 +62,6 @@ function chatTab(s: StreamInfo, selected: boolean, onClick: () => void): HTMLBut
   btn.setAttribute('aria-selected', String(selected));
   btn.dataset.status = s.status;
   btn.textContent = displayName(s);
-  btn.title = s.title ?? '';
   btn.addEventListener('click', onClick);
   return btn;
 }
