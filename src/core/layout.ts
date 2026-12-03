@@ -1,3 +1,5 @@
+import type { FocusStrip } from '../shared/types';
+
 export interface Rect {
   x: number;
   y: number;
@@ -50,11 +52,7 @@ export function gridLayout(count: number, area: Rect): Rect[] {
 
 const videoWidth = (r: Rect) => Math.min(r.width, r.height * ASPECT);
 
-export function focusLayout(count: number, area: Rect): Rect[] {
-  if (count <= 0 || area.width <= 0 || area.height <= 0) return [];
-  if (count === 1) return [area];
-
-  const others = count - 1;
+function focusSplit(area: Rect) {
   const stripW = Math.round(area.width * STRIP_RATIO);
   const stripH = Math.round(area.height * STRIP_RATIO);
 
@@ -66,6 +64,14 @@ export function focusLayout(count: number, area: Rect): Rect[] {
     main: { ...area, height: area.height - stripH - GAP },
     strip: { x: area.x, y: area.y + area.height - stripH, width: area.width, height: stripH },
   };
-  const pick = videoWidth(right.main) >= videoWidth(bottom.main) ? right : bottom;
-  return [pick.main, ...gridLayout(others, pick.strip)];
+  return videoWidth(right.main) >= videoWidth(bottom.main) ? { side: 'right' as const, ...right } : { side: 'bottom' as const, ...bottom };
+}
+
+export const focusStrip = (area: Rect): FocusStrip => focusSplit(area).side;
+
+export function focusLayout(count: number, area: Rect): Rect[] {
+  if (count <= 0 || area.width <= 0 || area.height <= 0) return [];
+  if (count === 1) return [area];
+  const pick = focusSplit(area);
+  return [pick.main, ...gridLayout(count - 1, pick.strip)];
 }

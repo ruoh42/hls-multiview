@@ -70,6 +70,7 @@ class TilePlayer {
       else if (t.promoteOnClick) send({ type: 'stream', action: 'promote', channelId: t.channelId });
       else send({ type: 'select-chat', channelId: t.channelId, open: false });
     });
+    this.el.addEventListener('dblclick', () => send({ type: 'stream', action: 'toggle-single', channelId: this.tile.channelId }));
     this.el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       send({ type: 'stream', action: 'menu', channelId: this.tile.channelId });

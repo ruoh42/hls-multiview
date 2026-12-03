@@ -70,7 +70,7 @@ export class GroupsModel {
 
   orderedChannels(): string[] {
     const ids = this.visibleChannels();
-    if (this.layout !== 'focus') return ids;
+    if (this.layout === 'grid') return ids;
     const main = this.currentMain(ids);
     return main ? [main, ...ids.filter((id) => id !== main)] : ids;
   }
@@ -80,7 +80,7 @@ export class GroupsModel {
   }
 
   focusedMain(): string | null {
-    return this.layout === 'focus' ? this.currentMain() : null;
+    return this.layout === 'grid' ? null : this.currentMain();
   }
 
   addChannel(channelId: string): 'added' | 'duplicate' {

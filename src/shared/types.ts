@@ -1,5 +1,6 @@
-export const LAYOUT_MODES = ['grid', 'focus'] as const;
+export const LAYOUT_MODES = ['grid', 'focus', 'single'] as const;
 export type LayoutMode = (typeof LAYOUT_MODES)[number];
+export type FocusStrip = 'right' | 'bottom';
 
 export const PANEL_TABS = ['list', 'chat'] as const;
 export type PanelTab = (typeof PANEL_TABS)[number];
@@ -10,7 +11,7 @@ export type ThemeMode = (typeof THEME_OPTIONS)[number];
 export const WINDOW_ACTIONS = ['fullscreen', 'exit-fullscreen'] as const;
 export type WindowAction = (typeof WINDOW_ACTIONS)[number];
 
-export const STREAM_ACTIONS = ['promote', 'reload', 'remove', 'wake', 'menu'] as const;
+export const STREAM_ACTIONS = ['promote', 'toggle-single', 'reload', 'remove', 'wake', 'menu'] as const;
 export type StreamAction = (typeof STREAM_ACTIONS)[number];
 
 export const RESIZE_PHASES = ['start', 'move', 'end'] as const;

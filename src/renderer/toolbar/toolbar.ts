@@ -1,5 +1,5 @@
 import type { UiState, UpdateStatus } from '../../shared/ipc';
-import { ACCOUNT_FEEDS, GROUP_NAME_MAX, VOLUME_MAX, includes, type Account, type FixedScope } from '../../shared/types';
+import { ACCOUNT_FEEDS, GROUP_NAME_MAX, LAYOUT_MODES, VOLUME_MAX, includes, type Account, type FixedScope } from '../../shared/types';
 import { toggleScope } from '../../core/groups';
 import { api } from '../common/api';
 
@@ -31,6 +31,15 @@ const VOLUME_ICONS = {
   low: speaker('<path d="M15.5 8.5a5 5 0 0 1 0 7" />'),
   high: speaker('<path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" />'),
 };
+const FOCUS_ICONS = {
+  right:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="12" height="18" rx="1.5" /><rect x="17.5" y="3" width="3.5" height="5" rx="1" /><rect x="17.5" y="9.5" width="3.5" height="5" rx="1" /><rect x="17.5" y="16" width="3.5" height="5" rx="1" /></svg>',
+  bottom:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="12" rx="1.5" /><rect x="3" y="17.5" width="5" height="3.5" rx="1" /><rect x="9.5" y="17.5" width="5" height="3.5" rx="1" /><rect x="16" y="17.5" width="5" height="3.5" rx="1" /></svg>',
+};
+const focusBtn = layoutToggle.querySelector<HTMLButtonElement>('[data-layout="focus"]')!;
+let focusIcon = '';
+
 const VOLUME_STEP = 5;
 const UNMUTE_VOLUME = 50;
 
@@ -153,6 +162,7 @@ function render(state: UiState) {
   for (const btn of layoutToggle.querySelectorAll<HTMLButtonElement>('button')) {
     btn.setAttribute('aria-checked', String(btn.dataset.layout === state.layout));
   }
+  if (state.focusStrip !== focusIcon) focusBtn.innerHTML = FOCUS_ICONS[(focusIcon = state.focusStrip)];
 
   loginBtn.hidden = state.loggedIn;
   accountBtn.hidden = !state.loggedIn;
@@ -192,7 +202,7 @@ addForm.addEventListener('submit', (e) => {
 
 layoutToggle.addEventListener('click', (e) => {
   const layout = (e.target as HTMLElement).closest('button')?.dataset.layout;
-  if (layout === 'grid' || layout === 'focus') api.send({ type: 'set-layout', layout });
+  if (includes(LAYOUT_MODES, layout)) api.send({ type: 'set-layout', layout });
 });
 
 muteBtn.addEventListener('click', () => {

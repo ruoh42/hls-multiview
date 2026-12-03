@@ -4,7 +4,7 @@ import path from 'node:path';
 import { isChannelId } from '../core/channel';
 import type { GroupsSnapshot } from '../core/groups';
 import { sanitizeSettings } from '../core/settings';
-import { FIXED_SCOPES, GROUP_NAME_MAX, includes, isObj, type Group, type PanelTab, type Settings, type ViewScope } from '../shared/types';
+import { FIXED_SCOPES, GROUP_NAME_MAX, includes, isObj, LAYOUT_MODES, type Group, type PanelTab, type Settings, type ViewScope } from '../shared/types';
 
 const STATE_VERSION = 2;
 const V1_DEFAULT_GROUP = 'default';
@@ -88,7 +88,7 @@ export function loadState(): LoadedState {
     recent,
     groups,
     scope: parseScope(raw.scope),
-    layout: raw.layout === 'focus' ? 'focus' : 'grid',
+    layout: includes(LAYOUT_MODES, raw.layout) ? raw.layout : 'grid',
     mainChannel: channelOrNull(raw.mainChannel),
     window: parseWindow(raw.window),
     panel: {

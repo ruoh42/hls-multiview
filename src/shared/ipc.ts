@@ -2,6 +2,7 @@ import type {
   Account,
   AccountFeed,
   FeedStatus,
+  FocusStrip,
   Group,
   LayoutMode,
   PanelTab,
@@ -48,6 +49,7 @@ export interface UiState {
   account: Account | null;
   canRemove: boolean;
   feedStatus: Record<AccountFeed, FeedStatus>;
+  focusStrip: FocusStrip;
 }
 
 export type UiCommand =

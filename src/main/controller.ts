@@ -11,12 +11,13 @@ import {
   type StreamAction,
   type Tile,
   type Account,
+  type LayoutMode,
   type WindowAction,
 } from '../shared/types';
 import { AccountFeeds, parseUserStatus } from '../core/account';
 import { parseChannelInput } from '../core/channel';
 import { GroupsModel } from '../core/groups';
-import { focusLayout, gridLayout, type Rect } from '../core/layout';
+import { focusLayout, focusStrip, gridLayout, type Rect } from '../core/layout';
 import { volumeGain } from '../core/settings';
 import { StreamManager } from '../core/streams';
 import { Auth } from './auth';
@@ -47,6 +48,7 @@ export class Controller {
   private panelTab: PanelTab = 'list';
   private panelWidth = PANEL_DEFAULT_WIDTH;
   private chatChannel: string | null = null;
+  private layoutBeforeSingle: LayoutMode = 'grid';
   private account: Account | null = null;
   private settings: Settings = DEFAULT_SETTINGS;
   private settingsOverlay: SettingsOverlay;
@@ -161,6 +163,7 @@ export class Controller {
       account: this.auth.loggedIn ? this.account : null,
       canRemove: this.model.canRemove(),
       feedStatus: { ...this.feeds.status },
+      focusStrip: focusStrip(this.area),
     };
   }
 
@@ -180,8 +183,7 @@ export class Controller {
         return this.refresh();
       }
       case 'set-layout':
-        this.model.layout = cmd.layout;
-        return this.refresh();
+        return this.setLayout(cmd.layout);
       case 'stream':
         return this.streamAction(cmd.action, cmd.channelId);
       case 'player-problem':
@@ -228,6 +230,13 @@ export class Controller {
       case 'update-action':
         return runUpdateAction();
     }
+  }
+
+  private setLayout(layout: LayoutMode): void {
+    if (layout === 'single' && this.model.layout !== 'single') this.layoutBeforeSingle = this.model.layout;
+    if (this.model.layout === 'grid' && layout !== 'grid' && this.chatChannel) this.model.mainChannel = this.chatChannel;
+    this.model.layout = layout;
+    this.refresh();
   }
 
   private async loadAccount(): Promise<void> {
@@ -304,7 +313,7 @@ export class Controller {
   }
 
   private audioChannel(): string | null {
-    return this.model.layout === 'focus' ? this.model.focusedMain() : this.chatChannel;
+    return this.model.layout === 'grid' ? this.chatChannel : this.model.focusedMain();
   }
 
   private onPanelResize(phase: ResizePhase, screenX: number): void {
@@ -344,8 +353,14 @@ export class Controller {
         return this.streams.wake(channelId);
       case 'promote':
         this.model.mainChannel = channelId;
-        this.model.layout = 'focus';
+        if (this.model.layout === 'grid') this.model.layout = 'focus';
         this.refresh();
+        return this.streams.wake(channelId);
+      case 'toggle-single':
+        if (this.model.layout === 'single') return this.setLayout(this.layoutBeforeSingle);
+        this.chatChannel = channelId;
+        this.model.mainChannel = channelId;
+        this.setLayout('single');
         return this.streams.wake(channelId);
       case 'remove':
         if (!this.model.canRemove()) return;
@@ -455,9 +470,19 @@ export class Controller {
     this.chat.setVisible(chat !== null);
     this.settingsOverlay.layout();
     const ids = this.model.orderedChannels();
-    const rects = this.model.layout === 'focus' ? focusLayout(ids.length, this.area) : gridLayout(ids.length, this.area);
-    this.streams.layout(ids, rects);
+    this.streams.layout(ids, this.layoutRects(ids.length));
     this.pushState();
+  }
+
+  private layoutRects(count: number): Rect[] {
+    switch (this.model.layout) {
+      case 'grid':
+        return gridLayout(count, this.area);
+      case 'focus':
+        return focusLayout(count, this.area);
+      case 'single':
+        return count > 0 ? [this.area] : [];
+    }
   }
 
   private pushState(): void {
