@@ -13,9 +13,9 @@ interface StreamEntry {
 interface TileContext {
   origin: { x: number; y: number };
   mainChannel: string | null;
-  chatChannel: string | null;
   audioChannel: string | null;
   focusLayout: boolean;
+  showAudioRing: boolean;
   qualityPenalty: number;
   maxQuality: number;
   volume: number;
@@ -86,7 +86,7 @@ export class StreamManager {
         muted: channelId !== ctx.audioChannel,
         volume: ctx.volume,
         isMain,
-        selected: channelId === ctx.chatChannel,
+        audible: ctx.showAudioRing && channelId === ctx.audioChannel,
         promoteOnClick: ctx.focusLayout && !isMain,
         qualityPenalty: isMain ? 0 : ctx.qualityPenalty,
         maxQuality: ctx.maxQuality,

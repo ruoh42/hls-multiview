@@ -515,9 +515,9 @@ export class Controller {
     return this.streams.tiles(this.model.orderedChannels(), {
       origin: this.area,
       mainChannel: this.model.focusedMain(),
-      chatChannel: this.chatChannel,
       audioChannel: this.audioChannel(),
       focusLayout: this.model.layout === 'focus',
+      showAudioRing: this.model.layout === 'grid' && this.model.orderedChannels().length > 1,
       qualityPenalty: this.qualityPenalty,
       maxQuality: this.settings.maxQuality,
       volume: volumeGain(this.settings),

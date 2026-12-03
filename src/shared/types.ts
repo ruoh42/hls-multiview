@@ -86,7 +86,7 @@ export interface Tile {
   muted: boolean;
   volume: number;
   isMain: boolean;
-  selected: boolean;
+  audible: boolean;
   promoteOnClick: boolean;
   qualityPenalty: number;
   maxQuality: number;

@@ -43,7 +43,6 @@ class TilePlayer {
   private hls: Hls | null = null;
   private message = document.createElement('div');
   private name = document.createElement('div');
-  private sound = document.createElement('div');
   private tile!: Tile;
   private playingKey = '';
   private retries = 0;
@@ -59,9 +58,7 @@ class TilePlayer {
     this.el.className = 'tile';
     this.message.className = 'tile-message';
     this.name.className = 'tile-name';
-    this.sound.className = 'tile-sound';
-    this.sound.textContent = '🔊';
-    this.el.append(this.message, this.name, this.sound);
+    this.el.append(this.message, this.name);
 
     const send = opts.send;
     this.el.addEventListener('click', () => {
@@ -93,10 +90,9 @@ class TilePlayer {
     }
     if (prev?.status !== tile.status) this.el.dataset.status = tile.status;
     this.el.classList.toggle('is-main', tile.isMain);
-    this.el.classList.toggle('selected', tile.selected);
+    this.el.classList.toggle('audible', tile.audible);
     this.el.classList.toggle('is-tiny', tile.height < 80);
     setText(this.name, tile.name ?? '');
-    this.sound.hidden = tile.muted;
 
     const key = tile.status === 'live' && tile.url ? `${tile.url}#${tile.seq}` : '';
     if (key !== this.playingKey) {
@@ -265,5 +261,6 @@ export function mountGrid(opts: GridOptions): (tiles: Tile[]) => void {
       }
     }
     opts.empty.hidden = tiles.length > 0;
+    opts.container.classList.toggle('framed', tiles.length > 1);
   };
 }
