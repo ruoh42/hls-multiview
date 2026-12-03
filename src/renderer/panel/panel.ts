@@ -2,12 +2,13 @@ import type { UiState } from '../../shared/ipc';
 import { includes, PANEL_TABS, type StreamAction, type StreamInfo, type StreamStatus } from '../../shared/types';
 import { api } from '../common/api';
 import { emptyMessage } from '../common/empty';
+import { bindPanelResize } from '../common/resize-handle';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const list = $<HTMLUListElement>('stream-list');
 const empty = $<HTMLParagraphElement>('empty');
 const chatTabs = $<HTMLElement>('chat-tabs');
-const handle = $<HTMLDivElement>('resize-handle');
+const closeBtn = $<HTMLButtonElement>('panel-close');
 const tabButtons = [...document.querySelectorAll<HTMLButtonElement>('.panel-tabs button')];
 
 const STATUS_LABEL: Record<StreamStatus, string> = {
@@ -147,22 +148,8 @@ chatTabs.addEventListener(
   { passive: false },
 );
 
-handle.addEventListener('pointerdown', (e) => {
-  handle.setPointerCapture(e.pointerId);
-  document.body.classList.add('resizing');
-  api.send({ type: 'panel-resize', phase: 'start', screenX: e.screenX });
-});
-handle.addEventListener('pointermove', (e) => {
-  if (handle.hasPointerCapture(e.pointerId)) api.send({ type: 'panel-resize', phase: 'move', screenX: e.screenX });
-});
-const endResize = (e: PointerEvent) => {
-  if (!document.body.classList.contains('resizing')) return;
-  document.body.classList.remove('resizing');
-  api.send({ type: 'panel-resize', phase: 'end', screenX: e.screenX });
-};
-handle.addEventListener('pointerup', endResize);
-handle.addEventListener('lostpointercapture', endResize);
-handle.addEventListener('dblclick', () => api.send({ type: 'panel-reset-width' }));
+closeBtn.addEventListener('click', () => api.send({ type: 'toggle-panel' }));
+bindPanelResize($<HTMLDivElement>('resize-handle'));
 
 api.onState(render);
 void api.getState().then((s) => s && render(s));

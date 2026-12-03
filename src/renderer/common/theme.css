@@ -23,6 +23,12 @@
   --idle: #e4e4e7;
   --idle-text: #3f3f46;
   --shadow: 0 12px 40px rgb(0 0 0 / 0.18), 0 0 0 1px rgb(0 0 0 / 0.06);
+  --bar: 44px;
+  --edge: 12px;
+  --control: 30px;
+  --pill: 24px;
+  --radius: 8px;
+  --radius-pill: 6px;
   --font: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 
@@ -83,87 +89,33 @@ button {
   background: var(--surface);
 }
 
+svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.resize-handle {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 10;
+  width: 6px;
+  cursor: col-resize;
+}
+
+.resize-handle:hover,
+body.resizing .resize-handle {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+body.resizing {
+  cursor: col-resize;
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-}
-
-.window-controls {
-  display: flex;
-  align-self: stretch;
-  flex: none;
-  -webkit-app-region: no-drag;
-}
-
-.window-controls button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 100%;
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: none;
-  color: var(--text-dim);
-}
-
-.window-controls button:hover {
-  background: var(--surface-hover);
-  color: var(--text);
-}
-
-.window-controls button.close:hover {
-  background: #e81123;
-  color: #fff;
-}
-
-.window-controls svg {
-  width: 10px;
-  height: 10px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.2;
-}
-
-[data-platform='darwin'] .window-controls {
-  order: -1;
-  align-items: center;
-  align-self: center;
-  gap: 8px;
-  padding: 0 6px 0 4px;
-}
-
-[data-platform='darwin'] .window-controls button {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 0.5px rgb(0 0 0 / 0.12);
-  color: transparent;
-}
-
-[data-platform='darwin'] .window-controls button.close,
-[data-platform='darwin'] .window-controls button.close:hover {
-  order: -2;
-  background: #ff5f57;
-}
-
-[data-platform='darwin'] .window-controls button.minimize,
-[data-platform='darwin'] .window-controls button.minimize:hover {
-  order: -1;
-  background: #febc2e;
-}
-
-[data-platform='darwin'] .window-controls button.maximize,
-[data-platform='darwin'] .window-controls button.maximize:hover {
-  background: #28c840;
-}
-
-[data-platform='darwin'] .window-controls:hover button {
-  color: rgb(0 0 0 / 0.55);
-}
-
-[data-platform='darwin'] .window-controls svg {
-  width: 6px;
-  height: 6px;
-  stroke-width: 1.6;
 }

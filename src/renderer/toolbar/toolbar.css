@@ -2,7 +2,7 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 0 0 0 12px;
+  padding: 0 148px 0 var(--edge);
   overflow: hidden;
   border-bottom: 1px solid var(--border);
   line-height: 1;
@@ -10,7 +10,7 @@ body {
 }
 
 [data-platform='darwin'] body {
-  padding: 0 12px 0 10px;
+  padding: 0 var(--edge) 0 96px;
 }
 
 button,
@@ -62,6 +62,7 @@ button.icon {
   width: 16px;
   height: 16px;
   fill: var(--text);
+  stroke: none;
 }
 
 .tabs {
@@ -313,10 +314,6 @@ button.icon {
 }
 
 .volume.muted button {
-  color: var(--text);
-}
-
-#panel-btn[aria-pressed='true'] {
   color: var(--text);
 }
 

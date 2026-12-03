@@ -7,7 +7,7 @@ export type PanelTab = (typeof PANEL_TABS)[number];
 export const THEME_OPTIONS = ['system', 'light', 'dark'] as const;
 export type ThemeMode = (typeof THEME_OPTIONS)[number];
 
-export const WINDOW_ACTIONS = ['minimize', 'maximize', 'close'] as const;
+export const WINDOW_ACTIONS = ['fullscreen', 'exit-fullscreen'] as const;
 export type WindowAction = (typeof WINDOW_ACTIONS)[number];
 
 export const STREAM_ACTIONS = ['promote', 'reload', 'remove', 'wake', 'menu'] as const;

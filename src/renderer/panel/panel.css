@@ -28,6 +28,13 @@
   border-bottom-color: var(--accent);
 }
 
+.icon-btn.panel-close {
+  align-self: center;
+  width: var(--control);
+  height: var(--control);
+  border-radius: var(--radius);
+}
+
 .chat-tabs {
   display: flex;
   flex: none;
@@ -211,22 +218,7 @@ body[data-tab='chat'] .panel-body {
 }
 
 .resize-handle {
-  position: fixed;
-  top: 0;
-  bottom: 0;
   left: 0;
-  z-index: 10;
-  width: 6px;
-  cursor: col-resize;
-}
-
-.resize-handle:hover,
-body.resizing .resize-handle {
-  background: color-mix(in srgb, var(--accent) 25%, transparent);
-}
-
-body.resizing {
-  cursor: col-resize;
 }
 
 .stream:hover {

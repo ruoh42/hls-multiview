@@ -4,6 +4,53 @@ body {
   background: var(--bg);
 }
 
+.resize-handle {
+  right: 0;
+}
+
+.resize-handle[hidden],
+.overlay-btn[hidden] {
+  display: none;
+}
+
+.overlay-btn {
+  position: fixed;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
+  color: var(--text-dim);
+}
+
+.panel-open {
+  top: calc((var(--bar) - var(--control)) / 2);
+  right: var(--edge);
+}
+
+.fullscreen-btn {
+  right: var(--edge);
+  bottom: var(--edge);
+}
+
+body:not(:has(.tile)) .fullscreen-btn {
+  display: none;
+}
+
+.overlay-btn:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.overlay-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
 .empty {
   position: absolute;
   inset: 0;

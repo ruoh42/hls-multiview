@@ -1,14 +1,21 @@
 import { BaseWindow, screen, WebContentsView } from 'electron';
-import { GAP, type Rect } from '../core/layout';
+import type { Rect } from '../core/layout';
 import { lockDownLocalView, reloadOnCrash, rendererPage, UI_WEB_PREFERENCES } from './session';
 import type { PanelState, WindowState } from './store';
-import { themeBackground } from './theme';
+import { isDarkTheme, themeBackground } from './theme';
 
 const TOOLBAR_HEIGHT = 44;
 const PANEL_HEADER_HEIGHT = 88;
-const RESIZE_HANDLE_WIDTH = 6;
+const PANEL_BORDER_WIDTH = 1;
 const PANEL_MIN_WIDTH = 260;
 export const PANEL_DEFAULT_WIDTH = 380;
+const isMac = process.platform === 'darwin';
+
+const titleBarOverlay = (background: string) => ({
+  color: background,
+  symbolColor: isDarkTheme() ? '#f4f4f5' : '#18181b',
+  height: TOOLBAR_HEIGHT - 1,
+});
 
 export interface MainWindow {
   win: BaseWindow;
@@ -48,7 +55,8 @@ export function createMainWindow(saved: WindowState | null): MainWindow {
     minHeight: 500,
     title: 'HLS Multiview',
     backgroundColor: themeBackground(),
-    frame: false,
+    titleBarStyle: 'hidden',
+    ...(isMac ? { trafficLightPosition: { x: 16, y: 15 } } : { titleBarOverlay: titleBarOverlay(themeBackground()) }),
   });
 
   if (saved?.maximized) win.maximize();
@@ -57,6 +65,7 @@ export function createMainWindow(saved: WindowState | null): MainWindow {
 
 export function setChromeBackground({ win, toolbar, panel, grid }: MainWindow, color: string): void {
   win.setBackgroundColor(color);
+  if (!isMac) win.setTitleBarOverlay(titleBarOverlay(color));
   for (const view of [toolbar, panel, grid]) view.setBackgroundColor(color);
 }
 
@@ -73,27 +82,31 @@ export function clampPanelWidth(win: BaseWindow, width: number): number {
 export function layoutChrome(
   { win, toolbar, panel, grid }: MainWindow,
   p: PanelState,
+  fullScreen: boolean,
 ): { streams: Rect; chat: Rect | null } {
   const [width, height] = win.getContentSize();
-  const bodyHeight = Math.max(0, height - TOOLBAR_HEIGHT);
+  const toolbarHeight = fullScreen ? 0 : TOOLBAR_HEIGHT;
+  const panelOpen = p.open && !fullScreen;
+  const bodyHeight = Math.max(0, height - toolbarHeight);
+  toolbar.setVisible(!fullScreen);
   toolbar.setBounds({ x: 0, y: 0, width, height: TOOLBAR_HEIGHT });
 
-  panel.setVisible(p.open);
-  const panelWidth = p.open ? clampPanelWidth(win, p.width) : 0;
+  panel.setVisible(panelOpen);
+  const panelWidth = panelOpen ? clampPanelWidth(win, p.width) : 0;
   let chat: Rect | null = null;
-  if (p.open) {
+  if (panelOpen) {
     const x = width - panelWidth;
-    panel.setBounds({ x, y: TOOLBAR_HEIGHT, width: panelWidth, height: bodyHeight });
+    panel.setBounds({ x, y: toolbarHeight, width: panelWidth, height: bodyHeight });
     if (p.tab === 'chat') {
       chat = {
-        x: x + RESIZE_HANDLE_WIDTH,
-        y: TOOLBAR_HEIGHT + PANEL_HEADER_HEIGHT,
-        width: panelWidth - RESIZE_HANDLE_WIDTH,
+        x: x + PANEL_BORDER_WIDTH,
+        y: toolbarHeight + PANEL_HEADER_HEIGHT,
+        width: panelWidth - PANEL_BORDER_WIDTH,
         height: Math.max(0, bodyHeight - PANEL_HEADER_HEIGHT),
       };
     }
   }
-  const streams = { x: 0, y: TOOLBAR_HEIGHT, width: Math.max(0, width - panelWidth - (p.open ? GAP : 0)), height: bodyHeight };
+  const streams = { x: 0, y: toolbarHeight, width: Math.max(0, width - panelWidth), height: bodyHeight };
   grid.setBounds(streams);
   return { streams, chat };
 }

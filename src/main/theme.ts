@@ -7,4 +7,6 @@ export function applyTheme(mode: ThemeMode): void {
   if (nativeTheme.themeSource !== mode) nativeTheme.themeSource = mode;
 }
 
-export const themeBackground = (): string => (nativeTheme.shouldUseDarkColors ? BG.dark : BG.light);
+export const isDarkTheme = (): boolean => nativeTheme.shouldUseDarkColors;
+
+export const themeBackground = (): string => (isDarkTheme() ? BG.dark : BG.light);

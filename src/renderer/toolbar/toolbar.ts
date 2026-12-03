@@ -1,5 +1,5 @@
 import type { UiState, UpdateStatus } from '../../shared/ipc';
-import { ACCOUNT_FEEDS, GROUP_NAME_MAX, VOLUME_MAX, WINDOW_ACTIONS, includes, type FixedScope } from '../../shared/types';
+import { ACCOUNT_FEEDS, GROUP_NAME_MAX, VOLUME_MAX, includes, type FixedScope } from '../../shared/types';
 import { toggleScope } from '../../core/groups';
 import { api } from '../common/api';
 
@@ -8,19 +8,12 @@ const tabs = $<HTMLElement>('scope-tabs');
 const addForm = $<HTMLFormElement>('add-form');
 const channelInput = $<HTMLInputElement>('channel-input');
 const layoutToggle = $<HTMLElement>('layout-toggle');
-const panelBtn = $<HTMLButtonElement>('panel-btn');
 const loginBtn = $<HTMLButtonElement>('login-btn');
 const settingsBtn = $<HTMLButtonElement>('settings-btn');
 const updateBtn = $<HTMLButtonElement>('update-btn');
-const windowControls = $<HTMLElement>('window-controls');
 const volumeBox = $<HTMLDivElement>('volume');
 const muteBtn = $<HTMLButtonElement>('mute-btn');
 const volumeSlider = $<HTMLInputElement>('volume-slider');
-const maximizeBtn = windowControls.querySelector<HTMLButtonElement>('[data-win="maximize"]')!;
-
-const MAXIMIZE_ICON = '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="0.5" width="9" height="9" /></svg>';
-const RESTORE_ICON =
-  '<svg viewBox="0 0 10 10" aria-hidden="true"><rect x="0.5" y="2.5" width="7" height="7" /><path d="M2.5 2.5v-2h7v7h-2" /></svg>';
 
 const RING_ICON =
   '<svg viewBox="0 0 16 16" aria-hidden="true"><circle class="track" cx="8" cy="8" r="6" /><circle class="bar" cx="8" cy="8" r="6" pathLength="100" /></svg>';
@@ -50,7 +43,6 @@ document.documentElement.dataset.platform = api.platform;
 
 let current: UiState | null = null;
 let editingGroupId: string | null = null;
-let maximized: boolean | null = null;
 
 function tabButton(label: string, pressed: boolean, onClick: (e: MouseEvent) => void): HTMLButtonElement {
   const btn = document.createElement('button');
@@ -161,16 +153,7 @@ function render(state: UiState) {
     btn.setAttribute('aria-checked', String(btn.dataset.layout === state.layout));
   }
 
-  panelBtn.setAttribute('aria-pressed', String(state.panelOpen));
   loginBtn.textContent = state.loggedIn ? '로그아웃' : '로그인';
-
-  if (state.maximized !== maximized) {
-    maximized = state.maximized;
-    const label = maximized ? '이전 크기로' : '최대화';
-    maximizeBtn.title = label;
-    maximizeBtn.setAttribute('aria-label', label);
-    maximizeBtn.innerHTML = maximized ? RESTORE_ICON : MAXIMIZE_ICON;
-  }
 }
 
 addForm.addEventListener('submit', (e) => {
@@ -207,13 +190,7 @@ volumeBox.addEventListener(
 );
 
 loginBtn.addEventListener('click', () => api.send({ type: current?.loggedIn ? 'logout' : 'login' }));
-panelBtn.addEventListener('click', () => api.send({ type: 'toggle-panel' }));
 settingsBtn.addEventListener('click', () => api.send({ type: 'open-settings' }));
-
-windowControls.addEventListener('click', (e) => {
-  const action = (e.target as HTMLElement).closest<HTMLButtonElement>('button')?.dataset.win;
-  if (includes(WINDOW_ACTIONS, action)) api.send({ type: 'window', action });
-});
 
 let noticeTimer = 0;
 const defaultPlaceholder = channelInput.placeholder;

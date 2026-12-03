@@ -43,7 +43,7 @@ export interface UiState {
   panelTab: PanelTab;
   chatChannel: string | null;
   settings: Settings;
-  maximized: boolean;
+  fullScreen: boolean;
   canRemove: boolean;
   feedStatus: Record<AccountFeed, FeedStatus>;
 }

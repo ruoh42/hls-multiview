@@ -91,9 +91,8 @@ export class Controller {
     });
     const onThemeUpdated = () => this.applyBackground();
     nativeTheme.on('updated', onThemeUpdated);
-    for (const event of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen'] as const) {
-      main.win.on(event as 'maximize', () => this.pushState());
-    }
+    main.win.on('enter-full-screen', () => this.relayout());
+    main.win.on('leave-full-screen', () => this.relayout());
     main.win.on('closed', () => {
       nativeTheme.off('updated', onThemeUpdated);
       this.monitor.stop();
@@ -152,7 +151,7 @@ export class Controller {
       panelTab: this.panelTab,
       chatChannel: this.chatChannel,
       settings: this.settings,
-      maximized: this.main.win.isMaximized(),
+      fullScreen: this.main.win.isFullScreen(),
       canRemove: this.model.canRemove(),
       feedStatus: { ...this.feeds.status },
     };
@@ -233,13 +232,11 @@ export class Controller {
   private windowAction(action: WindowAction): void {
     const { win } = this.main;
     switch (action) {
-      case 'minimize':
-        return win.minimize();
-      case 'maximize':
-        if (win.isFullScreen()) return win.setFullScreen(false);
-        return win.isMaximized() ? win.unmaximize() : win.maximize();
-      case 'close':
-        return win.close();
+      case 'fullscreen':
+        return win.setFullScreen(!win.isFullScreen());
+      case 'exit-fullscreen':
+        if (win.isFullScreen()) win.setFullScreen(false);
+        return;
     }
   }
 
@@ -414,7 +411,8 @@ export class Controller {
   }
 
   private relayout(): void {
-    const { streams, chat } = layoutChrome(this.main, { open: this.panelOpen, width: this.panelWidth, tab: this.panelTab });
+    const panel = { open: this.panelOpen, width: this.panelWidth, tab: this.panelTab };
+    const { streams, chat } = layoutChrome(this.main, panel, this.main.win.isFullScreen());
     this.area = streams;
     if (chat) {
       this.chat.setBounds(chat);

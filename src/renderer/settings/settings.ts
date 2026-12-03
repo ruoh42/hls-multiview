@@ -10,8 +10,6 @@ const maxQuality = field<RadioNodeList>('maxQuality');
 const chatKeepAlive = field<HTMLInputElement>('chatKeepAlive');
 const theme = field<RadioNodeList>('theme');
 
-document.documentElement.dataset.platform = api.platform;
-
 function render({ settings }: UiState) {
   autoDegrade.checked = settings.autoDegrade;
   maxQuality.value = String(settings.maxQuality);

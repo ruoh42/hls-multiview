@@ -7,7 +7,7 @@ export interface Rect {
 
 const ASPECT = 16 / 9;
 const STRIP_RATIO = 0.25;
-export const GAP = 2;
+const GAP = 2;
 
 function gridDims(count: number, width: number, height: number) {
   let best = { cols: 1, rows: count, videoWidth: -1, empty: 0 };
