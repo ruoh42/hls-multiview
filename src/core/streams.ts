@@ -122,24 +122,30 @@ export class StreamManager {
   }
 
   sleepOne(protect: Set<string>, order: string[]): void {
-    const rank = (e: StreamEntry) => order.indexOf(e.channelId);
-    const target = [...this.entries.values()]
-      .filter((e) => !e.sleeping && !e.pinned && !protect.has(e.channelId) && e.rect && this.live.get(e.channelId)?.state === 'live')
-      .sort((a, b) => area(a) - area(b) || rank(b) - rank(a))[0];
-    if (!target) return;
-    target.sleeping = true;
-    this.onChange();
+    const target = this.pick(
+      order,
+      (e) => !e.sleeping && !e.pinned && !protect.has(e.channelId) && this.live.get(e.channelId)?.state === 'live',
+      -1,
+    );
+    if (target) this.setSleeping(target, true);
   }
 
   wakeOne(order: string[]): boolean {
+    const target = this.pick(order, (e) => e.sleeping, 1);
+    if (target) this.setSleeping(target, false);
+    return !!target;
+  }
+
+  private pick(order: string[], match: (e: StreamEntry) => boolean, dir: 1 | -1): StreamEntry | undefined {
     const rank = (e: StreamEntry) => order.indexOf(e.channelId);
-    const target = [...this.entries.values()]
-      .filter((e) => e.sleeping && e.rect)
-      .sort((a, b) => area(b) - area(a) || rank(a) - rank(b))[0];
-    if (!target) return false;
-    target.sleeping = false;
+    return [...this.entries.values()]
+      .filter((e) => e.rect && match(e))
+      .sort((a, b) => dir * (area(b) - area(a)) || dir * (rank(a) - rank(b)))[0];
+  }
+
+  private setSleeping(entry: StreamEntry, sleeping: boolean): void {
+    entry.sleeping = sleeping;
     this.onChange();
-    return true;
   }
 
   sleepingCount(): number {

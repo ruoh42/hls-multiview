@@ -12,10 +12,6 @@ export class SettingsOverlay {
     return this.view?.webContents ?? null;
   }
 
-  get isOpen(): boolean {
-    return this.shown;
-  }
-
   open(): void {
     const view = (this.view ??= createUiView('settings', '#00000000'));
     this.shown = true;

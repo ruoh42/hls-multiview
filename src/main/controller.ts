@@ -28,7 +28,7 @@ import { SettingsOverlay } from './settings';
 import { StateSaver, type LoadedState } from './store';
 import { applyTheme, isDarkTheme, themeBackground } from './theme';
 import { runUpdateAction } from './updater';
-import { clampPanelWidth, layoutChrome, PANEL_DEFAULT_WIDTH, setChromeBackground, windowState, type MainWindow } from './window';
+import { clampPanelWidth, layoutChrome, PANEL_DEFAULT_WIDTH, setChromeBackground, uiViews, windowState, type MainWindow } from './window';
 
 const RECOVER_INTERVAL_MS = 15_000;
 const DEGRADE_COOLDOWN_MS = 15_000;
@@ -124,22 +124,17 @@ export class Controller {
   }
 
   private save(): void {
-    this.saver.schedule({
+    this.saver.schedule(() => ({
       ...this.model.snapshot(),
       window: windowState(this.main.win),
       panel: { open: this.panelOpen, width: this.panelWidth, tab: this.panelTab },
       chatChannel: this.chatChannel,
       settings: this.settings,
-    });
-  }
-
-  private uiViews() {
-    const { toolbar, panel, grid } = this.main;
-    return [toolbar, panel, grid];
+    }));
   }
 
   isAppUi(sender: Electron.WebContents): boolean {
-    return this.uiViews().some((v) => v.webContents === sender) || sender === this.settingsOverlay.webContents;
+    return uiViews(this.main).some((v) => v.webContents === sender) || sender === this.settingsOverlay.webContents;
   }
 
   uiState(): UiState {
@@ -303,16 +298,19 @@ export class Controller {
 
   private selectChat(channelId: string, open: boolean, watch = true): void {
     if (!this.model.visibleChannels().includes(channelId)) return;
-    this.chatChannel = channelId;
-    if (watch && this.model.layout !== 'grid') {
-      this.model.mainChannel = channelId;
-      this.streams.wake(channelId);
-    }
+    if (watch && this.model.layout !== 'grid') this.focusOn(channelId);
+    else this.chatChannel = channelId;
     if (open) {
       this.panelOpen = true;
       this.panelTab = 'chat';
     }
     this.relayout();
+  }
+
+  private focusOn(channelId: string): void {
+    this.chatChannel = channelId;
+    this.model.mainChannel = channelId;
+    this.streams.wake(channelId);
   }
 
   private audioChannel(): string | null {
@@ -355,17 +353,13 @@ export class Controller {
       case 'wake':
         return this.streams.wake(channelId);
       case 'promote':
-        this.model.mainChannel = channelId;
-        this.chatChannel = channelId;
+        this.focusOn(channelId);
         if (this.model.layout === 'grid') this.model.layout = 'focus';
-        this.refresh();
-        return this.streams.wake(channelId);
+        return this.refresh();
       case 'toggle-single':
         if (this.model.layout === 'single') return this.setLayout(this.layoutBeforeSingle);
-        this.chatChannel = channelId;
-        this.model.mainChannel = channelId;
-        this.setLayout('single');
-        return this.streams.wake(channelId);
+        this.focusOn(channelId);
+        return this.setLayout('single');
       case 'remove':
         if (!this.model.canRemove()) return;
         this.model.removeChannel(channelId);
@@ -499,7 +493,7 @@ export class Controller {
     const stateJson = JSON.stringify(state);
     if (stateJson !== this.lastStateJson) {
       this.lastStateJson = stateJson;
-      for (const view of this.uiViews()) view.webContents.send(IPC.state, state);
+      for (const view of uiViews(this.main)) view.webContents.send(IPC.state, state);
       const settingsWc = this.settingsOverlay.webContents;
       if (settingsWc && !settingsWc.isDestroyed()) settingsWc.send(IPC.state, state);
     }

@@ -63,10 +63,12 @@ export function createMainWindow(saved: WindowState | null): MainWindow {
   return { win, grid: addUiView(win, 'grid'), toolbar: addUiView(win, 'toolbar'), panel: addUiView(win, 'panel') };
 }
 
-export function setChromeBackground({ win, toolbar, panel, grid }: MainWindow, color: string): void {
-  win.setBackgroundColor(color);
-  if (!isMac) win.setTitleBarOverlay(titleBarOverlay(color));
-  for (const view of [toolbar, panel, grid]) view.setBackgroundColor(color);
+export const uiViews = ({ toolbar, panel, grid }: MainWindow): WebContentsView[] => [toolbar, panel, grid];
+
+export function setChromeBackground(main: MainWindow, color: string): void {
+  main.win.setBackgroundColor(color);
+  if (!isMac) main.win.setTitleBarOverlay(titleBarOverlay(color));
+  for (const view of uiViews(main)) view.setBackgroundColor(color);
 }
 
 export function windowState(win: BaseWindow): WindowState {

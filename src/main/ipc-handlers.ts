@@ -1,4 +1,4 @@
-import { ipcMain } from 'electron';
+import { ipcMain, type WebContents } from 'electron';
 import { IPC, type UiCommand } from '../shared/ipc';
 import {
   FIXED_SCOPES,
@@ -75,24 +75,23 @@ function parseCommand(c: unknown): UiCommand | null {
 }
 
 export function registerIpc(getController: () => Controller | null): void {
-  ipcMain.handle(IPC.getState, (e) => {
+  const appUi = (sender: WebContents) => {
     const c = getController();
-    return c?.isAppUi(e.sender) ? c.uiState() : null;
-  });
+    return c?.isAppUi(sender) ? c : null;
+  };
+  const answer = <T>(channel: string, get: (c: Controller) => T, fallback: T) =>
+    ipcMain.handle(channel, (e) => {
+      const c = appUi(e.sender);
+      return c ? get(c) : fallback;
+    });
 
-  ipcMain.handle(IPC.getUpdate, (e) => {
-    const c = getController();
-    return c?.isAppUi(e.sender) ? updateStatus() : null;
-  });
-
-  ipcMain.handle(IPC.getTiles, (e) => {
-    const c = getController();
-    return c?.isAppUi(e.sender) ? c.tilesPayload() : [];
-  });
+  answer(IPC.getState, (c) => c.uiState(), null);
+  answer(IPC.getUpdate, () => updateStatus(), null);
+  answer(IPC.getTiles, (c) => c.tilesPayload(), []);
 
   ipcMain.on(IPC.command, (e, raw: unknown) => {
-    const c = getController();
-    if (!c?.isAppUi(e.sender)) return;
+    const c = appUi(e.sender);
+    if (!c) return;
     const cmd = parseCommand(raw);
     if (cmd) c.handle(cmd);
   });

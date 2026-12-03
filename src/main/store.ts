@@ -103,28 +103,29 @@ export function loadState(): LoadedState {
 
 export class StateSaver {
   private timer: NodeJS.Timeout | null = null;
-  private pending: string | null = null;
+  private pending: (() => SavedState) | null = null;
   private lastWritten = '';
 
-  schedule(state: SavedState): void {
-    const json = JSON.stringify({ version: STATE_VERSION, ...state }, null, 2);
-    if (json === this.lastWritten && !this.pending) return;
-    this.pending = json;
+  schedule(read: () => SavedState): void {
+    this.pending = read;
     this.timer ??= setTimeout(() => this.flush(), SAVE_DELAY_MS);
   }
 
   flush(): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
-    if (!this.pending) return;
-    const target = file();
-    const tmp = target + '.tmp';
+    const read = this.pending;
+    this.pending = null;
+    if (!read) return;
     try {
+      const json = JSON.stringify({ version: STATE_VERSION, ...read() }, null, 2);
+      if (json === this.lastWritten) return;
+      const target = file();
+      const tmp = target + '.tmp';
       mkdirSync(path.dirname(target), { recursive: true });
-      writeFileSync(tmp, this.pending);
+      writeFileSync(tmp, json);
       renameSync(tmp, target);
-      this.lastWritten = this.pending;
-      this.pending = null;
+      this.lastWritten = json;
     } catch (err) {
       console.error('[store] 저장 실패', err);
     }

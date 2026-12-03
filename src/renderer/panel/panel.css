@@ -193,10 +193,6 @@ body:not([data-tab='chat']) .chat-tabs {
 .icon-btn svg {
   width: 16px;
   height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .list-empty {

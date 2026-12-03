@@ -1,10 +1,10 @@
 import type { UiState } from '../../shared/ipc';
 import { includes, PANEL_TABS, type StreamAction, type StreamInfo, type StreamStatus } from '../../shared/types';
-import { api } from '../common/api';
+import { api, subscribeState, whenChanged } from '../common/api';
+import { $, svgIcon } from '../common/dom';
 import { emptyMessage } from '../common/empty';
 import { bindPanelResize } from '../common/resize-handle';
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const list = $<HTMLUListElement>('stream-list');
 const empty = $<HTMLParagraphElement>('empty');
 const chatTabs = $<HTMLElement>('chat-tabs');
@@ -20,11 +20,10 @@ const STATUS_LABEL: Record<StreamStatus, string> = {
   sleeping: '절전',
 };
 
-const svg = (body: string) => `<svg viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
 const ICON = {
-  eye: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
-  reload: svg('<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>'),
-  close: svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+  eye: svgIcon('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  reload: svgIcon('<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>'),
+  close: svgIcon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
 };
 
 const displayName = (s: StreamInfo) => s.name ?? s.channelId.slice(0, 8) + '…';
@@ -149,5 +148,9 @@ chatTabs.addEventListener(
 closeBtn.addEventListener('click', () => api.send({ type: 'toggle-panel' }));
 bindPanelResize($<HTMLDivElement>('resize-handle'));
 
-api.onState(render);
-void api.getState().then((s) => s && render(s));
+subscribeState(
+  whenChanged(
+    (s) => [s.panelTab, s.streams, s.canRemove, s.chatChannel, s.scope, s.loggedIn, s.feedStatus],
+    render,
+  ),
+);

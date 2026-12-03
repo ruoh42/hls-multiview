@@ -1,8 +1,9 @@
 import type { UiState } from '../../shared/ipc';
 import { CHAT_SCALE_RANGE, type MaxQuality, type Settings, type ThemeMode } from '../../shared/types';
-import { api } from '../common/api';
+import { api, subscribeState } from '../common/api';
+import { $ } from '../common/dom';
 
-const form = document.getElementById('form') as HTMLFormElement;
+const form = $<HTMLFormElement>('form');
 const field = <T extends Element | RadioNodeList>(name: keyof Settings) => form.elements.namedItem(name) as T;
 
 const autoDegrade = field<HTMLInputElement>('autoDegrade');
@@ -10,7 +11,7 @@ const maxQuality = field<RadioNodeList>('maxQuality');
 const chatKeepAlive = field<HTMLInputElement>('chatKeepAlive');
 const theme = field<RadioNodeList>('theme');
 const cleanBot = field<HTMLInputElement>('cleanBot');
-const chatScale = document.getElementById('chatScale') as HTMLOutputElement;
+const chatScale = $<HTMLOutputElement>('chatScale');
 const scaleButtons = [...document.querySelectorAll<HTMLButtonElement>('.stepper button')];
 let scale: number = CHAT_SCALE_RANGE.min;
 
@@ -48,8 +49,8 @@ for (const btn of scaleButtons) {
 }
 
 const close = () => api.send({ type: 'close-settings' });
-document.getElementById('backdrop')!.addEventListener('click', close);
-document.getElementById('close-btn')!.addEventListener('click', close);
+$('backdrop').addEventListener('click', close);
+$('close-btn').addEventListener('click', close);
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') close();
 });
@@ -60,5 +61,4 @@ api.onSettingsShown(() => {
   document.body.classList.remove('replay');
 });
 
-api.onState(render);
-void api.getState().then((s) => s && render(s));
+subscribeState(render);

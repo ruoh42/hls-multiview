@@ -1,9 +1,9 @@
 import type { UiState, UpdateStatus } from '../../shared/ipc';
 import { ACCOUNT_FEEDS, GROUP_NAME_MAX, LAYOUT_MODES, VOLUME_MAX, includes, type Account, type FixedScope } from '../../shared/types';
 import { toggleScope } from '../../core/groups';
-import { api } from '../common/api';
+import { api, subscribeState } from '../common/api';
+import { $, svgIcon } from '../common/dom';
 
-const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const tabs = $<HTMLElement>('scope-tabs');
 const addForm = $<HTMLFormElement>('add-form');
 const channelInput = $<HTMLInputElement>('channel-input');
@@ -16,26 +16,25 @@ const volumeBox = $<HTMLDivElement>('volume');
 const muteBtn = $<HTMLButtonElement>('mute-btn');
 const volumeSlider = $<HTMLInputElement>('volume-slider');
 
-const RING_ICON =
-  '<svg viewBox="0 0 16 16" aria-hidden="true"><circle class="track" cx="8" cy="8" r="6" /><circle class="bar" cx="8" cy="8" r="6" pathLength="100" /></svg>';
-const SPIN_ICON = '<svg class="spin" viewBox="0 0 16 16" aria-hidden="true"><path d="M14 8a6 6 0 1 1-6-6" /></svg>';
-const RESTART_ICON =
-  '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8" /><path d="M13.5 2.5v3.3h-3.3" /></svg>';
-const DOWNLOAD_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" /></svg>';
-const CHECK_ICON = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7" /></svg>';
+const RING_ICON = svgIcon('<circle class="track" cx="8" cy="8" r="6" /><circle class="bar" cx="8" cy="8" r="6" pathLength="100" />', 16);
+const SPIN_ICON = svgIcon('<path d="M14 8a6 6 0 1 1-6-6" />', 16, 'spin');
+const RESTART_ICON = svgIcon('<path d="M13.5 8A5.5 5.5 0 1 1 11.6 3.8" /><path d="M13.5 2.5v3.3h-3.3" />', 16);
+const DOWNLOAD_ICON = svgIcon('<path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10" />', 16);
+const CHECK_ICON = svgIcon('<path d="m3.5 8.5 3 3 6-7" />', 16);
 
-const speaker = (extra: string) =>
-  `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z" />${extra}</svg>`;
+const speaker = (extra: string) => svgIcon(`<path d="M11 5 6 9H3v6h3l5 4z" />${extra}`);
 const VOLUME_ICONS = {
   off: speaker('<path d="m16 9 5 6" /><path d="m21 9-5 6" />'),
   low: speaker('<path d="M15.5 8.5a5 5 0 0 1 0 7" />'),
   high: speaker('<path d="M15.5 8.5a5 5 0 0 1 0 7" /><path d="M18.5 5.5a9 9 0 0 1 0 13" />'),
 };
 const FOCUS_ICONS = {
-  right:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="12" height="18" rx="1.5" /><rect x="17.5" y="3" width="3.5" height="5" rx="1" /><rect x="17.5" y="9.5" width="3.5" height="5" rx="1" /><rect x="17.5" y="16" width="3.5" height="5" rx="1" /></svg>',
-  bottom:
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="12" rx="1.5" /><rect x="3" y="17.5" width="5" height="3.5" rx="1" /><rect x="9.5" y="17.5" width="5" height="3.5" rx="1" /><rect x="16" y="17.5" width="5" height="3.5" rx="1" /></svg>',
+  right: svgIcon(
+    '<rect x="3" y="3" width="12" height="18" rx="1.5" /><rect x="17.5" y="3" width="3.5" height="5" rx="1" /><rect x="17.5" y="9.5" width="3.5" height="5" rx="1" /><rect x="17.5" y="16" width="3.5" height="5" rx="1" />',
+  ),
+  bottom: svgIcon(
+    '<rect x="3" y="3" width="18" height="12" rx="1.5" /><rect x="3" y="17.5" width="5" height="3.5" rx="1" /><rect x="9.5" y="17.5" width="5" height="3.5" rx="1" /><rect x="16" y="17.5" width="5" height="3.5" rx="1" />',
+  ),
 };
 const focusBtn = layoutToggle.querySelector<HTMLButtonElement>('[data-layout="focus"]')!;
 let focusIcon = '';
@@ -53,6 +52,7 @@ document.documentElement.dataset.platform = api.platform;
 
 let current: UiState | null = null;
 let editingGroupId: string | null = null;
+let tabsKey = '';
 
 function tabButton(label: string, pressed: boolean, onClick: (e: MouseEvent) => void): HTMLButtonElement {
   const btn = document.createElement('button');
@@ -119,7 +119,8 @@ function startEdit(groupId: string) {
     const name = input.value.trim();
     if (save && name) api.send({ type: 'rename-group', groupId, name });
     editingGroupId = null;
-    if (current) renderTabs(current);
+    tabsKey = '';
+    if (current) render(current);
   };
   input.addEventListener('input', fit);
   input.addEventListener('keydown', (e) => {
@@ -153,7 +154,11 @@ const setVolume = (volume: number) => {
 function render(state: UiState) {
   current = state;
   renderVolume(state.settings);
-  if (!editingGroupId) renderTabs(state);
+  const key = JSON.stringify([state.scope, state.groups, state.loggedIn]);
+  if (!editingGroupId && key !== tabsKey) {
+    tabsKey = key;
+    renderTabs(state);
+  }
 
   for (const btn of layoutToggle.querySelectorAll<HTMLButtonElement>('button')) {
     btn.setAttribute('aria-checked', String(btn.dataset.layout === state.layout));
@@ -227,7 +232,7 @@ settingsBtn.addEventListener('click', () => api.send({ type: 'open-settings' }))
 
 let noticeTimer = 0;
 const defaultPlaceholder = channelInput.placeholder;
-api.onNotice((message) => {
+function showNotice(message: string) {
   channelInput.placeholder = message;
   channelInput.classList.add('error');
   clearTimeout(noticeTimer);
@@ -235,7 +240,8 @@ api.onNotice((message) => {
     channelInput.placeholder = defaultPlaceholder;
     channelInput.classList.remove('error');
   }, Math.max(2500, message.length * 120));
-});
+}
+api.onNotice(showNotice);
 
 function updateView(s: UpdateStatus): { icon: string; label: string } | null {
   switch (s.phase) {
@@ -277,5 +283,4 @@ void api.getUpdate().then(renderUpdate);
 
 api.onEditGroup((groupId) => requestAnimationFrame(() => startEdit(groupId)));
 
-api.onState(render);
-void api.getState().then((s) => s && render(s));
+subscribeState(render);
