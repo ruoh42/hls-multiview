@@ -1,8 +1,8 @@
-import { WebContentsView, type BaseWindow, type WebContents } from 'electron';
+import { session, WebContentsView, type BaseWindow, type OnBeforeRequestListenerDetails, type WebContents } from 'electron';
 import { CHZZK_WEB } from '../shared/chzzk';
 import { DEFAULT_SETTINGS } from '../shared/types';
 import type { Rect } from '../core/layout';
-import { allowNaverPopups, blockForeignRedirects, NAVER_WEB_PREFERENCES, openExternal, reloadOnCrash } from './session';
+import { allowNaverPopups, blockForeignRedirects, CHZZK_PARTITION, NAVER_WEB_PREFERENCES, openExternal, reloadOnCrash } from './session';
 import { isDarkTheme, themeBackground } from './theme';
 
 const chatUrl = (channelId: string) => `${CHZZK_WEB}/live/${channelId}/chat`;
@@ -39,6 +39,9 @@ const scaleScript = (target: number) => `(async () => {
 
 const HIDE_HEADER_CSS = 'div:has(> div > button[aria-label="채팅 크기 플러스"]) { display: none !important; }';
 
+const isWebFont = (d: OnBeforeRequestListenerDetails) =>
+  d.resourceType === 'font' || (d.resourceType === 'stylesheet' && /pretendard/i.test(d.url));
+
 function isSamePage(url: string, home: string): boolean {
   const target = URL.parse(url);
   const base = new URL(home);
@@ -54,7 +57,12 @@ export class ChatManager {
   private bounds: Rect = { x: 0, y: 0, width: 0, height: 0 };
   private prefs: ChatPrefs = { dark: isDarkTheme(), scale: DEFAULT_SETTINGS.chatScale, cleanBot: DEFAULT_SETTINGS.cleanBot };
 
-  constructor(private win: BaseWindow) {}
+  constructor(private win: BaseWindow) {
+    session.fromPartition(CHZZK_PARTITION).webRequest.onBeforeRequest((details, callback) => {
+      const isChat = this.view !== null && details.webContentsId === this.view.webContents.id;
+      callback({ cancel: isChat && isWebFont(details) });
+    });
+  }
 
   show(channelId: string | null): void {
     if (channelId && channelId !== this.channel) {
