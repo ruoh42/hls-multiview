@@ -8,7 +8,6 @@ const field = <T extends Element | RadioNodeList>(name: keyof Settings) => form.
 
 const autoDegrade = field<HTMLInputElement>('autoDegrade');
 const maxQuality = field<RadioNodeList>('maxQuality');
-const chatKeepAlive = field<HTMLInputElement>('chatKeepAlive');
 const theme = field<RadioNodeList>('theme');
 const cleanBot = field<HTMLInputElement>('cleanBot');
 const chatScale = $<HTMLOutputElement>('chatScale');
@@ -26,7 +25,6 @@ function render({ settings }: UiState) {
     const next = scale + Number(btn.dataset.step) * CHAT_SCALE_RANGE.step;
     btn.disabled = next < CHAT_SCALE_RANGE.min || next > CHAT_SCALE_RANGE.max;
   }
-  if (document.activeElement !== chatKeepAlive) chatKeepAlive.value = String(settings.chatKeepAlive);
 }
 
 form.addEventListener('change', () => {
@@ -35,7 +33,6 @@ form.addEventListener('change', () => {
     settings: {
       autoDegrade: autoDegrade.checked,
       maxQuality: Number(maxQuality.value) as MaxQuality,
-      chatKeepAlive: Math.round(Number(chatKeepAlive.value)),
       theme: theme.value as ThemeMode,
       cleanBot: cleanBot.checked,
     },

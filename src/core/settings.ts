@@ -1,4 +1,4 @@
-import { CHAT_KEEP_ALIVE_RANGE, CHAT_SCALE_RANGE, includes, isObj, QUALITY_OPTIONS, THEME_OPTIONS, VOLUME_MAX, type Settings } from '../shared/types';
+import { CHAT_SCALE_RANGE, includes, isObj, QUALITY_OPTIONS, THEME_OPTIONS, VOLUME_MAX, type Settings } from '../shared/types';
 
 const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
 const clampInt = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
@@ -17,7 +17,6 @@ export function sanitizeSettings(s: unknown): Partial<Settings> {
   if (typeof s.muted === 'boolean') out.muted = s.muted;
   if (typeof s.autoDegrade === 'boolean') out.autoDegrade = s.autoDegrade;
   if (includes(QUALITY_OPTIONS, s.maxQuality)) out.maxQuality = s.maxQuality;
-  if (isInt(s.chatKeepAlive)) out.chatKeepAlive = clampInt(s.chatKeepAlive, CHAT_KEEP_ALIVE_RANGE.min, CHAT_KEEP_ALIVE_RANGE.max);
   if (isInt(s.chatScale)) out.chatScale = clampChatScale(s.chatScale);
   if (typeof s.cleanBot === 'boolean') out.cleanBot = s.cleanBot;
   if (includes(THEME_OPTIONS, s.theme)) out.theme = s.theme;

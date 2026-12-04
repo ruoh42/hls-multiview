@@ -46,33 +46,25 @@ function isSamePage(url: string, home: string): boolean {
 }
 
 export class ChatManager {
-  private views = new Map<string, WebContentsView>();
-  private recent: string[] = [];
-  private active: string | null = null;
+  private view: WebContentsView | null = null;
+  private channel: string | null = null;
+  private home = '';
+  private active = false;
   private visible = false;
   private bounds: Rect = { x: 0, y: 0, width: 0, height: 0 };
-  private keepAlive = DEFAULT_SETTINGS.chatKeepAlive;
   private prefs: ChatPrefs = { dark: isDarkTheme(), scale: DEFAULT_SETTINGS.chatScale, cleanBot: DEFAULT_SETTINGS.cleanBot };
 
   constructor(private win: BaseWindow) {}
 
   show(channelId: string | null): void {
-    this.active = channelId;
-    if (channelId) {
-      if (!this.views.has(channelId)) this.views.set(channelId, this.create(channelId));
-      this.recent = [channelId, ...this.recent.filter((id) => id !== channelId)];
-      this.trim();
+    if (channelId && channelId !== this.channel) {
+      this.channel = channelId;
+      this.home = chatUrl(channelId);
+      if (this.view) void this.view.webContents.loadURL(this.home);
+      else this.view = this.create();
     }
+    this.active = channelId !== null;
     this.apply();
-  }
-
-  setKeepAlive(n: number): void {
-    this.keepAlive = Math.max(1, n);
-    this.trim();
-  }
-
-  private trim(): void {
-    for (const id of this.recent.slice(this.keepAlive)) if (id !== this.active) this.close(id);
   }
 
   setVisible(visible: boolean): void {
@@ -86,49 +78,45 @@ export class ChatManager {
   }
 
   retain(channelIds: string[]): void {
-    for (const id of [...this.views.keys()]) if (!channelIds.includes(id)) this.close(id);
-    if (this.active && !channelIds.includes(this.active)) this.active = null;
-    this.apply();
+    if (this.channel && !channelIds.includes(this.channel)) this.close();
   }
 
   setBackground(background: string): void {
-    for (const view of this.views.values()) view.setBackgroundColor(background);
+    this.view?.setBackgroundColor(background);
   }
 
   setPrefs(prefs: ChatPrefs): void {
     const prev = this.prefs;
     this.prefs = prefs;
-    for (const { webContents: wc } of this.views.values()) {
-      if (prefs.cleanBot !== prev.cleanBot) {
-        void this.syncStorage(wc).then(() => !wc.isDestroyed() && wc.reload());
-        continue;
-      }
-      if (prefs.dark !== prev.dark) void this.syncStorage(wc);
-      if (prefs.scale !== prev.scale) void this.run(wc, scaleScript(prefs.scale));
+    const wc = this.view?.webContents;
+    if (!wc) return;
+    if (prefs.cleanBot !== prev.cleanBot) {
+      void this.syncStorage(wc).then(() => !wc.isDestroyed() && wc.reload());
+      return;
     }
+    if (prefs.dark !== prev.dark) void this.syncStorage(wc);
+    if (prefs.scale !== prev.scale) void this.run(wc, scaleScript(prefs.scale));
   }
 
-  reloadAll(): void {
-    for (const view of this.views.values()) view.webContents.reload();
+  reload(): void {
+    this.view?.webContents.reload();
   }
 
   private apply(): void {
-    for (const [id, view] of this.views) {
-      const show = this.visible && id === this.active;
-      view.setVisible(show);
-      if (show) view.setBounds(this.bounds);
-    }
+    if (!this.view) return;
+    const show = this.visible && this.active;
+    this.view.setVisible(show);
+    if (show) this.view.setBounds(this.bounds);
   }
 
-  private create(channelId: string): WebContentsView {
+  private create(): WebContentsView {
     const view = new WebContentsView({ webPreferences: NAVER_WEB_PREFERENCES });
     view.setBackgroundColor(themeBackground());
     const wc = view.webContents;
     wc.setAudioMuted(true);
-    const home = chatUrl(channelId);
 
     wc.on('will-navigate', (e) => {
-      if (!isSamePage(e.url, home)) {
+      if (!isSamePage(e.url, this.home)) {
         e.preventDefault();
         openExternal(e.url);
       }
@@ -146,7 +134,7 @@ export class ChatManager {
 
     view.setVisible(false);
     this.win.contentView.addChildView(view);
-    void wc.loadURL(home);
+    void wc.loadURL(this.home);
     return view;
   }
 
@@ -159,12 +147,12 @@ export class ChatManager {
     return wc.executeJavaScript(script).catch(() => null);
   }
 
-  private close(channelId: string): void {
-    const view = this.views.get(channelId);
+  private close(): void {
+    const view = this.view;
+    this.view = null;
+    this.channel = null;
     if (!view) return;
     this.win.contentView.removeChildView(view);
     view.webContents.close();
-    this.views.delete(channelId);
-    this.recent = this.recent.filter((id) => id !== channelId);
   }
 }

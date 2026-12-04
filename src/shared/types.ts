@@ -20,7 +20,6 @@ export type ResizePhase = (typeof RESIZE_PHASES)[number];
 export const QUALITY_OPTIONS = [0, 1080, 720, 480, 360] as const;
 export type MaxQuality = (typeof QUALITY_OPTIONS)[number];
 
-export const CHAT_KEEP_ALIVE_RANGE = { min: 1, max: 10 } as const;
 export const CHAT_SCALE_RANGE = { min: 100, max: 170, step: 10 } as const;
 export const VOLUME_MAX = 100;
 export const GROUP_NAME_MAX = 30;
@@ -30,7 +29,6 @@ export interface Settings {
   muted: boolean;
   autoDegrade: boolean;
   maxQuality: MaxQuality;
-  chatKeepAlive: number;
   chatScale: number;
   cleanBot: boolean;
   theme: ThemeMode;
@@ -41,7 +39,6 @@ export const DEFAULT_SETTINGS: Settings = {
   muted: false,
   autoDegrade: true,
   maxQuality: 0,
-  chatKeepAlive: 3,
   chatScale: 100,
   cleanBot: true,
   theme: 'system',

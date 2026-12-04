@@ -69,7 +69,6 @@ export class Controller {
     this.restore(saved);
     this.streams = new StreamManager(fetchLiveJson, () => this.schedulePush());
     this.chat = new ChatManager(main.win);
-    this.chat.setKeepAlive(this.settings.chatKeepAlive);
     this.applyChatPrefs();
     this.settingsOverlay = new SettingsOverlay(main.win);
     this.feeds = new AccountFeeds(
@@ -83,7 +82,7 @@ export class Controller {
       if (loggedIn && !persistent) this.notify("재시작 시 로그아웃됩니다 · '로그인 상태 유지'를 체크하세요");
       this.feeds.setLoggedIn(loggedIn);
       this.streams.refreshAll();
-      this.chat.reloadAll();
+      this.chat.reload();
       if (!loggedIn) this.leaveAccountFeed();
       void this.loadAccount();
       this.pushState();
@@ -286,7 +285,6 @@ export class Controller {
     const prev = this.settings;
     const next = { ...prev, ...partial };
     this.settings = next;
-    if (next.chatKeepAlive !== prev.chatKeepAlive) this.chat.setKeepAlive(next.chatKeepAlive);
     this.applyChatPrefs();
     if (next.theme !== prev.theme) applyTheme(next.theme);
     if (!next.autoDegrade && prev.autoDegrade) {

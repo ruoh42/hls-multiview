@@ -122,16 +122,6 @@ input[type='checkbox'] {
   accent-color: var(--accent);
 }
 
-input[type='number'] {
-  flex: none;
-  width: 60px;
-  height: var(--control);
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-
 .row:has(.segmented),
 .row:has(.stepper) {
   cursor: default;
