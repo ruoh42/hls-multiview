@@ -506,12 +506,13 @@ export class Controller {
   }
 
   tilesPayload(): Tile[] {
-    return this.streams.tiles(this.model.orderedChannels(), {
+    const order = this.model.orderedChannels();
+    return this.streams.tiles(order, {
       origin: this.area,
       mainChannel: this.model.focusedMain(),
       audioChannel: this.audioChannel(),
       focusLayout: this.model.layout === 'focus',
-      showAudioRing: this.model.layout === 'grid' && this.model.orderedChannels().length > 1,
+      showAudioRing: this.model.layout === 'grid' && order.length > 1,
       qualityPenalty: this.qualityPenalty,
       maxQuality: this.settings.maxQuality,
       volume: volumeGain(this.settings),
