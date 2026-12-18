@@ -182,6 +182,8 @@ export class Controller {
       case 'player-problem':
         this.lastTilesJson = '';
         return this.streams.playerProblem(cmd.channelId);
+      case 'frame-stats':
+        return this.monitor.reportFrames(cmd.dropped, cmd.total);
       case 'new-group': {
         const group = this.model.createGroup();
         this.model.setScope({ kind: 'groups', groupIds: [group.id] });

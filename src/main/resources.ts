@@ -5,9 +5,11 @@ import os from 'node:os';
 export type Pressure = 'high' | 'normal' | 'low';
 
 const SAMPLE_MS = 5000;
-const HIGH = { memAvailablePct: 15, cpuPct: 75 };
-const LOW = { memAvailablePct: 30, cpuPct: 50 };
+const HIGH = { memAvailablePct: 15, cpuPct: 75, dropPct: 5 };
+const LOW = { memAvailablePct: 30, cpuPct: 50, dropPct: 1 };
 const CPU_HIGH_STREAK = 2;
+const DROP_HIGH_STREAK = 2;
+const MIN_FRAMES = 60;
 const CRITICAL_PRESSURE = 4;
 const CORES = os.availableParallelism() || 1;
 
@@ -32,6 +34,8 @@ async function memoryStatus(): Promise<{ availablePct: number; pressureLevel: nu
 
 export class ResourceMonitor {
   private cpuHighStreak = 0;
+  private dropHighStreak = 0;
+  private frames = { dropped: 0, total: 0 };
   private timer: NodeJS.Timeout;
 
   constructor(private onSample: (pressure: Pressure) => void) {
@@ -42,13 +46,27 @@ export class ResourceMonitor {
     clearInterval(this.timer);
   }
 
+  reportFrames(dropped: number, total: number): void {
+    this.frames.dropped += dropped;
+    this.frames.total += total;
+  }
+
+  private takeDropPct(): number | null {
+    const { dropped, total } = this.frames;
+    this.frames = { dropped: 0, total: 0 };
+    return total >= MIN_FRAMES ? (dropped / total) * 100 : null;
+  }
+
   private async tick(): Promise<void> {
     const cpu = app.getAppMetrics().reduce((sum, m) => sum + m.cpu.percentCPUUsage, 0) / CORES;
+    const dropPct = this.takeDropPct();
     const { availablePct: mem, pressureLevel } = await memoryStatus();
     const critical = pressureLevel >= CRITICAL_PRESSURE;
     this.cpuHighStreak = cpu > HIGH.cpuPct ? this.cpuHighStreak + 1 : 0;
-    const high = mem < HIGH.memAvailablePct || critical || this.cpuHighStreak >= CPU_HIGH_STREAK;
-    const low = mem > LOW.memAvailablePct && !critical && cpu < LOW.cpuPct;
+    this.dropHighStreak = dropPct !== null && dropPct > HIGH.dropPct ? this.dropHighStreak + 1 : 0;
+    const high =
+      mem < HIGH.memAvailablePct || critical || this.cpuHighStreak >= CPU_HIGH_STREAK || this.dropHighStreak >= DROP_HIGH_STREAK;
+    const low = mem > LOW.memAvailablePct && !critical && cpu < LOW.cpuPct && (dropPct === null || dropPct < LOW.dropPct);
     this.onSample(high ? 'high' : low ? 'low' : 'normal');
   }
 }

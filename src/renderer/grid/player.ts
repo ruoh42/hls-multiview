@@ -17,6 +17,12 @@ const MAX_MEDIA_RECOVERIES = 2;
 const STALL_MS = 15_000;
 const MAX_STALL_RESTARTS = 2;
 const SNAPSHOT_MAX_WIDTH = 480;
+const FRAME_REPORT_MS = 2000;
+
+interface FrameCounts {
+  dropped: number;
+  total: number;
+}
 
 function tierFor(tileHeight: number, penalty: number, max: number): number {
   const found = TIER_BREAKPOINTS.findIndex((h) => tileHeight < h);
@@ -50,6 +56,7 @@ class TilePlayer {
   private retryTimer = 0;
   private stallTimer = 0;
   private stallRestarts = 0;
+  private frameBase: FrameCounts = { dropped: 0, total: 0 };
 
   constructor(
     tile: Tile,
@@ -113,11 +120,23 @@ class TilePlayer {
     this.el.remove();
   }
 
+  takeFrames(): FrameCounts | null {
+    const video = this.video;
+    if (!video) return null;
+    const { droppedVideoFrames: dropped, totalVideoFrames: total } = video.getVideoPlaybackQuality();
+    const base = this.frameBase;
+    const reset = total < base.total || dropped < base.dropped;
+    this.frameBase = { dropped, total };
+    if (reset || video.paused || this.el.classList.contains('buffering')) return null;
+    return { dropped: dropped - base.dropped, total: total - base.total };
+  }
+
   private start(url: string): void {
     const video = document.createElement('video');
     video.autoplay = true;
     this.el.prepend(video);
     this.video = video;
+    this.frameBase = { dropped: 0, total: 0 };
     this.applyAudio();
     this.el.classList.add('buffering');
     this.watchStall();
@@ -242,6 +261,20 @@ class TilePlayer {
 
 export function mountGrid(opts: GridOptions): (tiles: Tile[]) => void {
   const players = new Map<string, TilePlayer>();
+
+  setInterval(() => {
+    const hidden = document.visibilityState === 'hidden';
+    let dropped = 0;
+    let total = 0;
+    for (const player of players.values()) {
+      const frames = player.takeFrames();
+      if (!frames || hidden) continue;
+      dropped += frames.dropped;
+      total += frames.total;
+    }
+    if (total > 0) opts.send({ type: 'frame-stats', dropped, total });
+  }, FRAME_REPORT_MS);
+
   return (tiles) => {
     const seen = new Set<string>();
     for (const tile of tiles) {

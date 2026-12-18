@@ -27,6 +27,8 @@ function isScope(v: unknown): v is ViewScope {
   );
 }
 
+const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
+
 function parseCommand(c: unknown): UiCommand | null {
   if (!isObj(c)) return null;
   switch (c.type) {
@@ -42,6 +44,10 @@ function parseCommand(c: unknown): UiCommand | null {
         : null;
     case 'player-problem':
       return isChannelId(c.channelId) ? { type: c.type, channelId: c.channelId } : null;
+    case 'frame-stats':
+      return isCount(c.dropped) && isCount(c.total) && c.dropped <= c.total
+        ? { type: c.type, dropped: c.dropped, total: c.total }
+        : null;
     case 'panel-tab':
       return includes(PANEL_TABS, c.tab) ? { type: c.type, tab: c.tab } : null;
     case 'select-chat':

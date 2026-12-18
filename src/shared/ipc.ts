@@ -58,6 +58,7 @@ export type UiCommand =
   | { type: 'set-layout'; layout: LayoutMode }
   | { type: 'stream'; action: StreamAction; channelId: string }
   | { type: 'player-problem'; channelId: string }
+  | { type: 'frame-stats'; dropped: number; total: number }
   | { type: 'toggle-panel' }
   | { type: 'panel-tab'; tab: PanelTab }
   | { type: 'select-chat'; channelId: string; open: boolean }
