@@ -34,7 +34,7 @@ function tierFor(tileHeight: number, penalty: number, max: number): number {
 const MESSAGE: Partial<Record<StreamStatus, string>> = {
   loading: '불러오는 중…',
   offline: '방송 중이 아닙니다',
-  restricted: '시청할 수 없는 방송입니다 (로그인 · 성인 인증 필요)',
+  restricted: '시청할 수 없는 방송입니다',
   error: '방송 정보를 가져오지 못했습니다',
   sleeping: '클릭하여 다시 재생',
 };

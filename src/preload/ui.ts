@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron';
 import { IPC, type UiCommand, type UiState, type UpdateStatus } from '../shared/ipc';
+import type { ChannelHit } from '../core/search';
 import type { Tile } from '../shared/types';
 
 const on =
@@ -19,6 +20,7 @@ const api = {
   onTiles: on<Tile[]>(IPC.tiles),
   onSettingsShown: on<void>(IPC.settingsShown),
   getUpdate: (): Promise<UpdateStatus | null> => ipcRenderer.invoke(IPC.getUpdate),
+  searchChannels: (query: string): Promise<ChannelHit[] | null> => ipcRenderer.invoke(IPC.searchChannels, query),
   onUpdate: on<UpdateStatus>(IPC.update),
 };
 

@@ -10,9 +10,8 @@ export function emptyMessage(state: UiState): string {
   const { scope } = state;
   switch (scope.kind) {
     case 'recent':
-      return '채널 ID 또는 라이브 주소를 입력해 방송을 추가해 주세요.';
     case 'groups':
-      return '그룹에 방송을 추가해주세요.';
+      return '방송이 없습니다.';
     case 'following':
     case 'subscribed': {
       const text = FEED_TEXT[scope.kind];

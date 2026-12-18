@@ -33,8 +33,10 @@ export function createUiView(name: string, background: string): WebContentsView 
   return view;
 }
 
-function addUiView(win: BaseWindow, name: string): WebContentsView {
-  const view = createUiView(name, themeBackground());
+const TRANSPARENT = '#00000000';
+
+function addUiView(win: BaseWindow, name: string, background = themeBackground()): WebContentsView {
+  const view = createUiView(name, background);
   win.contentView.addChildView(view);
   return view;
 }
@@ -60,7 +62,7 @@ export function createMainWindow(saved: WindowState | null): MainWindow {
   });
 
   if (saved?.maximized) win.maximize();
-  return { win, grid: addUiView(win, 'grid'), toolbar: addUiView(win, 'toolbar'), panel: addUiView(win, 'panel') };
+  return { win, grid: addUiView(win, 'grid'), toolbar: addUiView(win, 'toolbar', TRANSPARENT), panel: addUiView(win, 'panel') };
 }
 
 export const uiViews = ({ toolbar, panel, grid }: MainWindow): WebContentsView[] => [toolbar, panel, grid];
@@ -68,7 +70,7 @@ export const uiViews = ({ toolbar, panel, grid }: MainWindow): WebContentsView[]
 export function setChromeBackground(main: MainWindow, color: string): void {
   main.win.setBackgroundColor(color);
   if (!isMac) main.win.setTitleBarOverlay(titleBarOverlay(color));
-  for (const view of uiViews(main)) view.setBackgroundColor(color);
+  for (const view of [main.panel, main.grid]) view.setBackgroundColor(color);
 }
 
 export function windowState(win: BaseWindow): WindowState {
@@ -85,13 +87,19 @@ export function layoutChrome(
   { win, toolbar, panel, grid }: MainWindow,
   p: PanelState,
   fullScreen: boolean,
+  toolbarDrop = 0,
 ): { streams: Rect; chat: Rect | null } {
   const [width, height] = win.getContentSize();
   const toolbarHeight = fullScreen ? 0 : TOOLBAR_HEIGHT;
   const panelOpen = p.open && !fullScreen;
   const bodyHeight = Math.max(0, height - toolbarHeight);
   toolbar.setVisible(!fullScreen);
-  toolbar.setBounds({ x: 0, y: 0, width, height: TOOLBAR_HEIGHT });
+  const drop = fullScreen ? 0 : Math.max(0, Math.min(toolbarDrop, height - TOOLBAR_HEIGHT));
+  if (drop > 0 && win.contentView.children.at(-1) !== toolbar) {
+    win.contentView.addChildView(toolbar);
+    toolbar.webContents.focus();
+  }
+  toolbar.setBounds({ x: 0, y: 0, width, height: TOOLBAR_HEIGHT + drop });
 
   panel.setVisible(panelOpen);
   const panelWidth = panelOpen ? clampPanelWidth(win, p.width) : 0;

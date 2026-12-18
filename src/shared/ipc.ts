@@ -25,6 +25,7 @@ export const IPC = {
   settingsShown: 'ui:settings-shown',
   update: 'ui:update',
   getUpdate: 'ui:get-update',
+  searchChannels: 'ui:search-channels',
 } as const;
 
 export type UpdateStatus =
@@ -54,6 +55,7 @@ export interface UiState {
 
 export type UiCommand =
   | { type: 'add-channel'; input: string }
+  | { type: 'toolbar-drop'; height: number }
   | { type: 'select-scope'; scope: ViewScope }
   | { type: 'set-layout'; layout: LayoutMode }
   | { type: 'stream'; action: StreamAction; channelId: string }

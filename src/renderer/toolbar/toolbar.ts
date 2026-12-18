@@ -3,6 +3,7 @@ import { ACCOUNT_FEEDS, GROUP_NAME_MAX, LAYOUT_MODES, VOLUME_MAX, includes, type
 import { toggleScope } from '../../core/groups';
 import { api, subscribeState } from '../common/api';
 import { $, svgIcon } from '../common/dom';
+import { setupChannelSearch } from './search';
 
 const tabs = $<HTMLElement>('scope-tabs');
 const addForm = $<HTMLFormElement>('add-form');
@@ -154,6 +155,7 @@ const setVolume = (volume: number) => {
 function render(state: UiState) {
   current = state;
   renderVolume(state.settings);
+  channelSearch.refresh();
   const key = JSON.stringify([state.scope, state.groups, state.loggedIn]);
   if (!editingGroupId && key !== tabsKey) {
     tabsKey = key;
@@ -193,10 +195,18 @@ function renderAccount(account: Account | null) {
   accountBtn.setAttribute('aria-label', `${name} · 계정 메뉴`);
 }
 
+const channelSearch = setupChannelSearch({
+  form: addForm,
+  input: channelInput,
+  list: $<HTMLElement>('search-results'),
+  addedChannels: () => new Set(current?.streams.map((s) => s.channelId)),
+  onPick: (channelId) => api.send({ type: 'add-channel', input: channelId }),
+});
+
 addForm.addEventListener('submit', (e) => {
   e.preventDefault();
   const input = channelInput.value.trim();
-  if (!input) return;
+  if (!input || channelSearch.submit()) return;
   api.send({ type: 'add-channel', input });
   channelInput.value = '';
 });
@@ -252,9 +262,9 @@ function updateView(s: UpdateStatus): { icon: string; label: string } | null {
     case 'available':
       return { icon: DOWNLOAD_ICON, label: `새 버전 ${s.version} 받기` };
     case 'ready':
-      return { icon: RESTART_ICON, label: '재시작해서 업데이트' };
+      return { icon: RESTART_ICON, label: '재시작하여 업데이트' };
     case 'installing':
-      return { icon: SPIN_ICON, label: '설치 후 곧 다시 열려요' };
+      return { icon: SPIN_ICON, label: '설치 중…' };
     case 'updated':
       return { icon: CHECK_ICON, label: `${s.version} 업데이트 완료` };
   }

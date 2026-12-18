@@ -16,6 +16,7 @@ import {
 } from '../shared/types';
 import { AccountFeeds, parseUserStatus } from '../core/account';
 import { parseChannelInput } from '../core/channel';
+import { channelSearchUrl, parseChannelSearch, type ChannelHit } from '../core/search';
 import { GroupsModel } from '../core/groups';
 import { focusLayout, focusStrip, gridLayout, type Rect } from '../core/layout';
 import { volumeGain } from '../core/settings';
@@ -61,6 +62,7 @@ export class Controller {
   private lastStateJson = '';
   private lastTilesJson = '';
   private saver = new StateSaver();
+  private toolbarDrop = 0;
 
   constructor(
     private main: MainWindow,
@@ -79,7 +81,7 @@ export class Controller {
       () => this.schedulePush(),
     );
     this.auth = new Auth((loggedIn, persistent) => {
-      if (loggedIn && !persistent) this.notify("재시작 시 로그아웃됩니다 · '로그인 상태 유지'를 체크하세요");
+      if (loggedIn && !persistent) this.notify('재시작 시 로그아웃됩니다');
       this.feeds.setLoggedIn(loggedIn);
       this.streams.refreshAll();
       this.chat.reload();
@@ -164,10 +166,13 @@ export class Controller {
     switch (cmd.type) {
       case 'add-channel': {
         const channelId = parseChannelInput(cmd.input);
-        if (!channelId) return this.notify('채널 ID 또는 치지직 라이브 주소를 입력해 주세요');
+        if (!channelId) return this.notify('올바른 채널 ID 또는 주소가 아닙니다');
         if (this.model.addChannel(channelId) === 'duplicate') return this.notify('이미 추가된 채널입니다');
         return this.refresh();
       }
+      case 'toolbar-drop':
+        this.toolbarDrop = cmd.height;
+        return this.relayout();
       case 'select-scope': {
         const feed = includes(ACCOUNT_FEEDS, cmd.scope.kind) ? cmd.scope.kind : null;
         if (feed && !this.auth.loggedIn) return;
@@ -224,6 +229,14 @@ export class Controller {
         return this.windowAction(cmd.action);
       case 'update-action':
         return runUpdateAction();
+    }
+  }
+
+  async searchChannels(query: string): Promise<ChannelHit[] | null> {
+    try {
+      return parseChannelSearch(await fetchLiveJson(channelSearchUrl(query)));
+    } catch {
+      return null;
     }
   }
 
@@ -380,7 +393,7 @@ export class Controller {
             this.refresh();
           },
         }))
-      : [{ label: '그룹이 없습니다. +를 눌러 생성하세요.', enabled: false }];
+      : [{ label: '그룹이 없습니다', enabled: false }];
     const closeItems: MenuItemConstructorOptions[] = this.model.canRemove()
       ? [{ type: 'separator' }, { label: '방송 닫기', click: () => this.streamAction('remove', channelId) }]
       : [];
@@ -413,7 +426,7 @@ export class Controller {
         defaultId: 1,
         cancelId: 1,
         message: `'${group.name}' 그룹을 삭제할까요?`,
-        detail: `방송 ${group.channelIds.length}개가 이 그룹에서 빠집니다. 최근이나 다른 그룹에 있는 방송은 그대로 남습니다.`,
+        detail: `방송 ${group.channelIds.length}개가 그룹에서 제외됩니다.`,
       });
       if (response !== 0) return;
     }
@@ -459,7 +472,7 @@ export class Controller {
 
   private relayout(): void {
     const panel = { open: this.panelOpen, width: this.panelWidth, tab: this.panelTab };
-    const { streams, chat } = layoutChrome(this.main, panel, this.main.win.isFullScreen());
+    const { streams, chat } = layoutChrome(this.main, panel, this.main.win.isFullScreen(), this.toolbarDrop);
     this.area = streams;
     if (chat) {
       this.chat.setBounds(chat);

@@ -98,13 +98,13 @@ export function setupAutoUpdate(main: () => MainWindow | null): void {
   autoUpdater.on('download-progress', (p) => onProgress(p.percent));
   autoUpdater.on('update-downloaded', (info) => setStatus({ phase: 'ready', version: info.version }));
   autoUpdater.on('update-not-available', () => {
-    if (manualCheck) void showMessage({ type: 'info', message: '최신 버전을 쓰고 있어요', detail: `버전 ${app.getVersion()}` });
+    if (manualCheck) void showMessage({ type: 'info', message: '최신 버전입니다', detail: `버전 ${app.getVersion()}` });
   });
   autoUpdater.on('error', (err) => {
     console.error('[updater]', err);
     if (status.phase === 'downloading') setStatus({ phase: 'idle' });
     else if (status.phase === 'installing') setStatus({ phase: 'ready', version: status.version });
-    if (manualCheck) void showMessage({ type: 'warning', message: '업데이트를 확인하지 못했어요', detail: String(err?.message ?? err) });
+    if (manualCheck) void showMessage({ type: 'warning', message: '업데이트를 확인하지 못했습니다', detail: String(err?.message ?? err) });
   });
 
   announceIfJustUpdated();

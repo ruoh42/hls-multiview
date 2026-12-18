@@ -12,6 +12,7 @@ import {
   type ViewScope,
 } from '../shared/types';
 import { isChannelId } from '../core/channel';
+import { SEARCH_QUERY_MAX } from '../core/search';
 import { sanitizeSettings } from '../core/settings';
 import type { Controller } from './controller';
 import { updateStatus } from './updater';
@@ -34,6 +35,8 @@ function parseCommand(c: unknown): UiCommand | null {
   switch (c.type) {
     case 'add-channel':
       return typeof c.input === 'string' ? { type: c.type, input: c.input } : null;
+    case 'toolbar-drop':
+      return isCount(c.height) ? { type: c.type, height: c.height } : null;
     case 'select-scope':
       return isScope(c.scope) ? { type: c.type, scope: c.scope } : null;
     case 'set-layout':
@@ -94,6 +97,12 @@ export function registerIpc(getController: () => Controller | null): void {
   answer(IPC.getState, (c) => c.uiState(), null);
   answer(IPC.getUpdate, () => updateStatus(), null);
   answer(IPC.getTiles, (c) => c.tilesPayload(), []);
+
+  ipcMain.handle(IPC.searchChannels, (e, query: unknown) => {
+    const c = appUi(e.sender);
+    const q = typeof query === 'string' ? query.trim().slice(0, SEARCH_QUERY_MAX) : '';
+    return c && q ? c.searchChannels(q) : [];
+  });
 
   ipcMain.on(IPC.command, (e, raw: unknown) => {
     const c = appUi(e.sender);
