@@ -95,6 +95,10 @@ export type Obj = Record<string, unknown>;
 
 export const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+export const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
+
+export const sub = (o: Obj, key: string): Obj | undefined => (isObj(o[key]) ? o[key] : undefined);
+
 export interface Account {
   nickname: string | null;
   profileImageUrl: string | null;

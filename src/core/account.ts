@@ -1,4 +1,4 @@
-import { ACCOUNT_FEEDS, isObj, type Account, type AccountFeed, type FeedStatus, type Obj } from '../shared/types';
+import { ACCOUNT_FEEDS, isObj, str, sub, type Account, type AccountFeed, type FeedStatus, type Obj } from '../shared/types';
 import { CHZZK_API } from '../shared/chzzk';
 import { isChannelId } from './channel';
 import type { JsonFetcher } from './live';
@@ -13,8 +13,6 @@ const FEED_URLS: Record<AccountFeed, string[]> = {
 
 const POLL_MS = 60_000;
 const MIN_REFETCH_MS = 15_000;
-
-const sub = (o: Obj, key: string): Obj | undefined => (isObj(o[key]) ? (o[key] as Obj) : undefined);
 
 function channelOf(item: Obj): string | null {
   const id = item.channelId ?? sub(item, 'channel')?.channelId;
@@ -73,8 +71,7 @@ export class AccountFeeds {
   setLoggedIn(loggedIn: boolean): void {
     if (loggedIn === this.loggedIn) return;
     this.loggedIn = loggedIn;
-    if (this.timer) clearInterval(this.timer);
-    this.timer = null;
+    this.stop();
     for (const feed of ACCOUNT_FEEDS) {
       this.lastFetch[feed] = 0;
       if (!loggedIn) {
@@ -135,8 +132,6 @@ export class AccountFeeds {
     }
   }
 }
-
-const str = (v: unknown): string | null => (typeof v === 'string' && v ? v : null);
 
 export function parseUserStatus(body: unknown): Account | null {
   const content = isObj(body) && isObj(body.content) ? body.content : null;

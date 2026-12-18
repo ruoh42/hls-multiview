@@ -1,4 +1,5 @@
 import { CHZZK_API } from '../shared/chzzk';
+import { isObj, str, sub } from '../shared/types';
 
 const LIVE_API = (channelId: string) => `${CHZZK_API}/service/v3/channels/${channelId}/live-detail`;
 
@@ -22,26 +23,30 @@ const URL_MAX_AGE_MS = 12 * 60 * 60_000;
 const MIN_INTERVAL_MS = 10_000;
 const CONCURRENCY = 4;
 
+function playbackUrl(json: unknown): string | null {
+  let playback: unknown;
+  try {
+    playback = JSON.parse(str(json) ?? '{}');
+  } catch {
+    return null;
+  }
+  const media = isObj(playback) && Array.isArray(playback.media) ? playback.media.filter(isObj) : [];
+  const path = str((media.find((m) => m.mediaId === 'LLHLS') ?? media.find((m) => m.mediaId === 'HLS'))?.path);
+  return path && URL.parse(path)?.protocol === 'https:' ? path : null;
+}
+
 async function fetchLive(fetchJson: JsonFetcher, channelId: string): Promise<LiveInfo> {
-  const body = (await fetchJson(LIVE_API(channelId))) as { content?: Record<string, unknown> | null };
-  const c = body.content;
+  const body = await fetchJson(LIVE_API(channelId));
+  if (!isObj(body)) throw new Error('invalid live-detail response');
+  const c = sub(body, 'content');
   const now = Date.now();
   if (!c) return { state: 'offline', name: null, title: null, viewers: null, url: null, fetchedAt: now };
 
-  const name = ((c.channel as { channelName?: string } | undefined)?.channelName ?? null) || null;
-  const title = (c.liveTitle as string | undefined) ?? null;
+  const name = str(sub(c, 'channel')?.channelName);
+  const title = str(c.liveTitle);
   if (c.status !== 'OPEN') return { state: 'offline', name, title, viewers: null, url: null, fetchedAt: now };
   const viewers = typeof c.concurrentUserCount === 'number' ? c.concurrentUserCount : null;
-
-  let url: string | null = null;
-  try {
-    const playback = JSON.parse((c.livePlaybackJson as string) || '{}') as { media?: { mediaId: string; path: string }[] };
-    const media = playback.media ?? [];
-    const path = (media.find((m) => m.mediaId === 'LLHLS') ?? media.find((m) => m.mediaId === 'HLS'))?.path;
-    url = typeof path === 'string' && URL.parse(path)?.protocol === 'https:' ? path : null;
-  } catch {
-    url = null;
-  }
+  const url = playbackUrl(c.livePlaybackJson);
   return { state: url ? 'live' : 'restricted', name, title, viewers, url, fetchedAt: now };
 }
 
