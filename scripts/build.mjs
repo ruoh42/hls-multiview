@@ -16,7 +16,7 @@ const targets = [
     outfile: 'dist/main/index.js',
     platform: 'node',
     format: 'cjs',
-    target: 'node22',
+    target: 'node24',
     external: ['electron'],
   },
   {
@@ -25,7 +25,7 @@ const targets = [
     outfile: 'dist/preload/ui.js',
     platform: 'node',
     format: 'cjs',
-    target: 'node22',
+    target: 'node24',
     external: ['electron'],
   },
   ...['toolbar', 'panel', 'grid', 'settings'].map((name) => ({
@@ -34,7 +34,7 @@ const targets = [
     outfile: `dist/renderer/${name}/${name}.js`,
     platform: 'browser',
     format: 'iife',
-    target: 'chrome130',
+    target: 'chrome152',
   })),
 ];
 
